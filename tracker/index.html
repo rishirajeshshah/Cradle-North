@@ -278,6 +278,8 @@ function feedTitle(x){
 }
 const FEED_ICON = { breast:["feed","🤱"], bottle:["feed","🍼"], hybrid:["hyb","🤱🍼"] };
 const sleepDur = x => x.end ? Math.max(0, x.end - x.t) : 0;
+// Sleep time that falls inside [s0, e0), so a sleep across midnight is split between the two days.
+const sleepIn = (s0, e0) => S.entries.filter(x => x.type === "sleep" && x.end && x.end > s0 && x.t < e0).reduce((a, x) => a + Math.max(0, Math.min(x.end, e0) - Math.max(x.t, s0)), 0);
 function feedEndAt(x){ const m = methodOf(x); if (m === "bottle") return x.t; const e = x.end || x.t; const b = Number(x.bottleAt); return m === "hybrid" && b > 0 ? Math.max(e, b) : e; }
 function feedGaps(){
   const fs = S.entries.filter(e => e.type === "feed").sort((a,b) => a.t - b.t);
@@ -412,7 +414,7 @@ function renderDay(){
   $("hint").textContent = hint;
   const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
   const bottles = list.filter(x => x.type === "feed" && methodOf(x) !== "breast");
-  const sleepMs = sum(list.filter(x => x.type === "sleep"), sleepDur);
+  const sleepMs = sleepIn(s0, e0);
   const formula = sum(bottles.filter(x => milkOf(x) === "formula"), mlOf);
   const bmilk = sum(bottles.filter(x => milkOf(x) === "breastmilk"), mlOf);
   const pumped = sum(list.filter(x => x.type === "pump"), pumpMl);
@@ -446,7 +448,7 @@ function dayLabel(d){ const t = startOfDay(new Date()); return sameDay(d,t) ? "T
 function daySummary(d){
   const s0 = d.getTime(), e0 = addDays(d,1).getTime(), l = S.entries.filter(x => x.t >= s0 && x.t < e0);
   const wet = l.filter(x => x.type === "diaper" && x.kind !== "poop").length, dirty = l.filter(x => x.type === "diaper" && x.kind !== "pee").length, feeds = l.filter(x => x.type === "feed").length;
-  const sl = l.filter(x => x.type === "sleep").reduce((a,x) => a + sleepDur(x), 0);
+  const sl = sleepIn(s0, e0);
   return wet + " wet, " + dirty + " poopy, " + feeds + (feeds === 1 ? " feed" : " feeds") + (sl ? ", " + (Math.round(sl/360000)/10) + " h sleep" : "");
 }
 function renderLog(){
@@ -698,7 +700,7 @@ function openSettings(first){
   $("close").onclick = () => { if (first){ S.settings.onboarded = true; save(); } closeSheet(); };
   $("sSave").onclick = () => {
     const b = $("sBirth").value;
-    if (b && new Date(b) > new Date()) { $("err").textContent = "The birth date can’t be in the future."; return; }
+    if (b && b > toInput(Date.now()).slice(0,10)) { $("err").textContent = "The birth date can’t be in the future."; return; }
     S.settings.name = $("sName").value.trim(); S.settings.birth = b || ""; S.settings.onboarded = true; save(); closeSheet(); viewDay = startOfDay(new Date()); renderAll();
   };
   if (first) return;
