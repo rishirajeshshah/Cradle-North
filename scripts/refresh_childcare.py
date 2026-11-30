@@ -48,12 +48,17 @@ def col(*patterns, avoid=()):
                 return i
     return None
 
-c_name = col(r"(centre|center|agency|facility).*name", r"^name$", avoid=(r"licensee",))
+c_name = col(r"site name", r"(centre|center|agency|facility).*name", r"^name$", avoid=(r"licensee",))
 c_lic = col(r"licensee")
 c_type = col(r"program type", r"type")
 c_status = col(r"licen[cs]e status", r"status")
 c_lang = col(r"language")
-c_addr = col(r"address", r"street")
+c_addr = col(r"address")
+c_snum = col(r"street number")
+c_sname = col(r"street name")
+c_stype = col(r"street type")
+c_closed = col(r"closure", r"termination")
+c_option = col(r"program option")
 c_city = col(r"city", r"municipality", r"town")
 c_post = col(r"postal")
 print("Mapped:", dict(name=c_name, licensee=c_lic, type=c_type, status=c_status, language=c_lang, address=c_addr, city=c_city, postal=c_post))
@@ -69,8 +74,12 @@ rows, seen = [], set()
 for row in it:
     if not row or not v(row, c_name):
         continue
+    if v(row, c_closed):
+        continue  # closed or terminated
+    addr = v(row, c_addr) or " ".join(x for x in (v(row, c_snum), v(row, c_sname), v(row, c_stype)) if x)
     rec = dict(name=v(row, c_name), licensee=v(row, c_lic), type=v(row, c_type), status=v(row, c_status),
-               language=v(row, c_lang), address=v(row, c_addr), city=v(row, c_city), postal=v(row, c_post).upper())
+               option=v(row, c_option), language=v(row, c_lang), address=addr.title() if addr.isupper() else addr,
+               city=v(row, c_city).title() if v(row, c_city).isupper() else v(row, c_city), postal=v(row, c_post).upper())
     key = (rec["name"], rec["address"], rec["postal"])
     if key in seen:
         continue
@@ -79,6 +88,7 @@ for row in it:
 
 print("Rows:", len(rows))
 print("Status values:", Counter(r["status"] for r in rows).most_common(10))
+print("Option values:", Counter(r["option"] for r in rows).most_common(10))
 print("Type values:", Counter(r["type"] for r in rows).most_common(10))
 if len(rows) < 1000:
     sys.exit("Fewer than 1,000 rows; refusing to publish a suspicious file")
