@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ontario licensed child care finder</title>
+<meta name="description" content="Search every licensed child care centre and home child care agency in Ontario by city, name or postal code, from the province's monthly open data.">
+<link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/child-care-finder/">
+<link rel="cn-root" href="../">
+<link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Ontario licensed child care finder">
+<meta property="og:description" content="Search every licensed child care centre and home child care agency in Ontario by city, name or postal code, from the province's monthly open data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="../"><img src="../tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools"><a href="../tracker/">Tracker</a><a href="../child-care-finder/" aria-current="page">Child care</a><a href="../parental-leave-calculator/">Leave pay</a><a href="../child-benefit-calculator/">Child benefit</a><a href="../resp-calculator/">RESP</a><a href="../daycare-cost-calculator/">Daycare cost</a></nav></div>
+<main>
+
+<h1>Licensed child care finder</h1>
+<p class="lead">Search every licensed child care centre in Ontario. The list comes from the province's open data and is refreshed every month.</p>
+<div class="card">
+  <label>City, postal code or centre name<input id="q" type="search" placeholder="e.g. Etobicoke, M9W or Little Sprouts" autocomplete="off"></label>
+  <label>Type<select id="type"><option value="">All types</option></select></label>
+  <p class="small" id="status">Loading the list…</p>
+</div>
+<ul class="list" id="results" aria-live="polite"></ul>
+<div class="card"><h2>Before you call a centre</h2>
+<p>Ask whether they take part in the $10-a-day program, how long the waitlist is for your baby's age group, and whether they charge a waitlist fee. Compare costs with the <a href="../daycare-cost-calculator/">daycare cost calculator</a>.</p>
+<p class="small">Data: <a href="https://data.ontario.ca/en/dataset/licensed-child-care-facilities-in-ontario">Licensed child care facilities in Ontario</a>, Ontario Ministry of Education, Open Government Licence – Ontario. Always confirm details with the centre.</p></div>
+
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
+<script src="../assets/site.js"></script>
+<script>
+(function(){
+const root = document.querySelector('link[rel="cn-root"]').href;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rows = [];
+fetch(new URL("data/childcare.json", root)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+  rows = d.rows || [];
+  const types = [...new Set(rows.map(r => r.type).filter(Boolean))].sort();
+  document.getElementById("type").innerHTML += types.map(t => '<option>' + esc(t) + '</option>').join("");
+  document.getElementById("status").textContent = rows.length.toLocaleString() + " licensed locations · list from " + d.period + " · updated " + d.updated;
+  CN.remember(["q"]); run();
+}).catch(() => { document.getElementById("status").textContent = "The list is being prepared. It is refreshed automatically each month, so please check back soon."; });
+function run(){
+  const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value;
+  const out = document.getElementById("results");
+  if (q.length < 2){ out.innerHTML = ""; return; }
+  const words = q.split(/\s+/);
+  const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal).toLowerCase().includes(w))).slice(0, 60);
+  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.language, r.status].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
+}
+document.getElementById("q").addEventListener("input", run);
+document.getElementById("type").addEventListener("change", run);
+})();
+</script>
+</body>
+</html>

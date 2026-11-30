@@ -1,0 +1,250 @@
+import os
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root
+BASE='https://rishirajeshshah.github.io/Cradle-North/'
+NAV=[('tracker/','Tracker'),('child-care-finder/','Child care'),('parental-leave-calculator/','Leave pay'),('child-benefit-calculator/','Child benefit'),('resp-calculator/','RESP'),('daycare-cost-calculator/','Daycare cost')]
+def page(path,title,desc,body,script=''):
+    depth=path.count('/')
+    root='../'*depth if depth else './'
+    nav=''.join(f'<a href="{root}{h}"{" aria-current=\"page\"" if h==path else ""}>{t}</a>' for h,t in NAV)
+    html=f'''<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{BASE}{path}">
+<link rel="cn-root" href="{root}">
+<link rel="icon" href="{root}tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{root}assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="{root}"><img src="{root}tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools">{nav}</nav></div>
+<main>
+{body}
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="{root}about/">About and sources</a></footer>
+<script src="{root}assets/site.js"></script>
+{script}
+</body>
+</html>
+'''
+    d=os.path.join(R,path); os.makedirs(d,exist_ok=True)
+    open(os.path.join(d,'index.html'),'w').write(html)
+
+# ---------- home ----------
+page('','Cradle North: free tools for new parents in Ontario','Free tools for new parents in Ontario: a baby tracker, a licensed child care finder, and calculators for parental leave pay, the Canada Child Benefit, RESP grants and daycare costs.','''
+<h1>Free tools for new parents in Ontario</h1>
+<p class="lead">Track your baby's day, find licensed child care, and work out your leave pay and benefits. No ads, no account, and nothing you type leaves your phone.</p>
+<div class="grid">
+  <a class="tool" href="tracker/"><span class="ico">🍼</span><b>Baby tracker</b><span>Feeds with a pause-able timer, bottles, pumping, diapers with daily targets, and sleep.</span></a>
+  <a class="tool" href="child-care-finder/"><span class="ico">🏫</span><b>Child care finder</b><span>Every licensed child care centre in Ontario, from the province's own monthly list.</span></a>
+  <a class="tool" href="parental-leave-calculator/"><span class="ico">🗓</span><b>Parental leave pay</b><span>Estimate your weekly EI maternity and parental benefits, standard or extended.</span></a>
+  <a class="tool" href="child-benefit-calculator/"><span class="ico">💵</span><b>Canada Child Benefit</b><span>See roughly what you could get each month based on family income.</span></a>
+  <a class="tool" href="resp-calculator/"><span class="ico">🎓</span><b>RESP grant</b><span>How much free government money your RESP could collect, and what it might grow to.</span></a>
+  <a class="tool" href="daycare-cost-calculator/"><span class="ico">🧮</span><b>Daycare cost</b><span>Compare a $22-a-day spot with what you pay now, by month and by year.</span></a>
+</div>
+''')
+
+# ---------- EI ----------
+page('parental-leave-calculator/','Parental leave pay calculator (EI) for Ontario parents','Estimate weekly EI maternity and parental benefits in 2026, standard (55%) or extended (33%), and the total over your leave.','''
+<h1>Parental leave pay calculator</h1>
+<p class="lead">Estimate your weekly Employment Insurance (EI) maternity and parental benefits before tax.</p>
+<div class="card">
+  <label>Your yearly pay before tax ($)<input id="pay" inputmode="decimal" placeholder="65000"></label>
+  <label style="margin-bottom:4px">Are you the birth parent?</label>
+  <div class="seg" id="mat"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
+  <label style="margin-bottom:4px">Parental option</label>
+  <div class="seg" id="opt"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
+  <label>Parental weeks you will take<input id="weeks" inputmode="numeric" placeholder="35"></label>
+  <p class="small" id="weeksHint"></p>
+  <div class="result" aria-live="polite">
+    <div class="big" id="weekly">$0</div><p id="weeklyLabel">a week before tax</p>
+    <ul class="facts" id="facts"></ul>
+  </div>
+</div>
+<div class="card"><h2>How this works</h2>
+<p>EI pays a share of your average insurable weekly earnings, up to a weekly maximum. Standard parental is spread over fewer weeks at a higher rate; extended is spread over more weeks at a lower rate. You choose one option for both parents.</p>
+<p class="small" id="src"></p>
+<p class="small">This is an estimate. Service Canada uses your best weeks of insurable earnings in the qualifying period, so your real amount can differ. Benefits are taxable. Employer top-ups are not included. You can also try the <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html">official estimator</a>.</p></div>
+''','''<script>
+CN.rates().then(R => { const E = R.ei; let mat = "yes", opt = "standard";
+CN.remember(["pay","weeks"]);
+function run(){
+  const pay = CN.num(document.getElementById("pay")), weekly = pay / 52;
+  const rate = opt === "standard" ? E.standard_rate : E.extended_rate, cap = opt === "standard" ? E.standard_max_weekly : E.extended_max_weekly;
+  const maxOne = opt === "standard" ? E.standard_parental_weeks_one_parent : E.extended_parental_weeks_one_parent;
+  const maxShared = opt === "standard" ? E.standard_parental_weeks_shared_total : E.extended_parental_weeks_shared_total;
+  let w = CN.num(document.getElementById("weeks")); if (!w) w = maxOne; w = Math.min(w, maxOne);
+  document.getElementById("weeksHint").textContent = "One parent can take up to " + maxOne + " weeks. Two parents sharing can take up to " + maxShared + " weeks in total.";
+  const par = Math.min(weekly * rate, cap), matW = Math.min(weekly * E.standard_rate, E.standard_max_weekly);
+  const matWeeks = mat === "yes" ? E.maternity_weeks : 0;
+  document.getElementById("weekly").textContent = CN.money(Math.round(mat === "yes" ? matW : par));
+  document.getElementById("weeklyLabel").textContent = mat === "yes" ? "a week before tax during maternity leave" : "a week before tax during parental leave";
+  const total = matW * matWeeks + par * w;
+  const f = [];
+  if (mat === "yes") f.push(["Maternity, " + matWeeks + " weeks", CN.money(Math.round(matW)) + "/week"]);
+  f.push(["Parental (" + opt + "), " + w + " weeks", CN.money(Math.round(par)) + "/week"]);
+  f.push(["Total over " + (matWeeks + w) + " weeks", CN.money(Math.round(total))]);
+  f.push(["Unpaid waiting period", E.waiting_weeks + " week"]);
+  if (weekly * rate > cap) f.push(["Your pay is above the cap", "max " + CN.money(cap) + "/week"]);
+  document.getElementById("facts").innerHTML = f.map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = E.year + " figures: " + Math.round(E.standard_rate*100) + "% up to " + CN.money(E.standard_max_weekly) + " a week (standard), " + Math.round(E.extended_rate*100) + "% up to " + CN.money(E.extended_max_weekly) + " (extended). Last checked " + E.checked + ' against <a href="' + E.source + '">Service Canada</a>.';
+}
+CN.seg(document.getElementById("mat"), v => { mat = v; run(); });
+CN.seg(document.getElementById("opt"), v => { opt = v; document.getElementById("weeks").value = ""; run(); });
+["pay","weeks"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>''')
+
+# ---------- CCB ----------
+page('child-benefit-calculator/','Canada Child Benefit calculator for Ontario families','Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children\'s ages.','''
+<h1>Canada Child Benefit calculator</h1>
+<p class="lead">Estimate your tax-free monthly Canada Child Benefit (CCB) from your family income.</p>
+<div class="card">
+  <label>Family net income for the year ($)<input id="inc" inputmode="decimal" placeholder="90000"></label>
+  <p class="small" style="margin-top:-8px">Use line 23600 of both parents' tax returns, added together.</p>
+  <div class="row2">
+    <label>Children under 6<input id="u6" inputmode="numeric" value="1"></label>
+    <label>Children aged 6 to 17<input id="o6" inputmode="numeric" value="0"></label>
+  </div>
+  <div class="result" aria-live="polite"><div class="big" id="monthly">$0</div><p>a month, tax-free</p><ul class="facts" id="facts"></ul></div>
+</div>
+<div class="card"><h2>How this works</h2>
+<p>Each child gets a maximum yearly amount, which is higher before age 6. Above a family income threshold, the benefit is reduced by a percentage that depends on how many children you have.</p>
+<p class="small" id="src"></p>
+<p class="small">An estimate only. It leaves out the Child Disability Benefit and the Ontario Child Benefit. Apply when your baby is born, usually through the birth registration. The CRA has an <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html">official calculator</a>.</p></div>
+''','''<script>
+CN.rates().then(R => { const C = R.ccb; CN.remember(["inc","u6","o6"]);
+function run(){
+  const inc = CN.num(document.getElementById("inc")), a = Math.floor(CN.num(document.getElementById("u6"))), b = Math.floor(CN.num(document.getElementById("o6")));
+  const n = a + b, max = a * C.max_under_6 + b * C.max_6_to_17;
+  let red = 0;
+  if (n > 0){ const r = C.rates[String(Math.min(n,4))];
+    if (inc > C.threshold_2) red = r.base_2 + r.rate_2 * (inc - C.threshold_2);
+    else if (inc > C.threshold_1) red = r.rate_1 * (inc - C.threshold_1); }
+  const yr = Math.max(0, max - red);
+  document.getElementById("monthly").textContent = CN.money(yr / 12, 2);
+  document.getElementById("facts").innerHTML = [["Yearly total", CN.money(Math.round(yr))],["Maximum before income reduction", CN.money(max)],["Reduction for your income", "- " + CN.money(Math.round(Math.min(red, max)))]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = "Benefit year " + C.benefit_year + ": up to " + CN.money(C.max_under_6) + " per child under 6 and " + CN.money(C.max_6_to_17) + " per child 6 to 17. Last checked " + C.checked + ' against the <a href="' + C.source + '">CRA</a>.';
+}
+["inc","u6","o6"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>''')
+
+# ---------- RESP ----------
+page('resp-calculator/','RESP grant calculator: how much free money your child can get','See how much Canada Education Savings Grant (CESG) your RESP contributions earn each year, and an example of what the RESP could grow to by age 18.','''
+<h1>RESP grant calculator</h1>
+<p class="lead">The government adds a grant to what you save in a Registered Education Savings Plan (RESP). See how much you would collect.</p>
+<div class="card">
+  <div class="row2">
+    <label>You save each month ($)<input id="m" inputmode="decimal" value="208"></label>
+    <label>Child's age today<input id="age" inputmode="numeric" value="0"></label>
+  </div>
+  <label>Example yearly growth (%)<input id="g" inputmode="decimal" value="4"></label>
+  <div class="result" aria-live="polite"><div class="big" id="grant">$0</div><p>in grants each year</p><ul class="facts" id="facts"></ul></div>
+</div>
+<div class="card"><h2>How this works</h2>
+<p>The basic grant matches a share of each year's contribution, up to a yearly and a lifetime maximum. Saving about $208 a month ($2,500 a year) collects the full basic grant. Families with lower incomes can get an extra grant and the Canada Learning Bond, which this page does not include.</p>
+<p class="small" id="src"></p>
+<p class="small">Growth is an example, not a forecast or advice. Grants stop after the year the child turns 17.</p></div>
+''','''<script>
+CN.rates().then(R => { const G = R.cesg; CN.remember(["m","age","g"]);
+function run(){
+  const yearly = CN.num(document.getElementById("m")) * 12, age = Math.min(17, Math.floor(CN.num(document.getElementById("age")))), g = CN.num(document.getElementById("g")) / 100;
+  const grantYr = Math.min(yearly * G.basic_rate, G.annual_contribution_for_max * G.basic_rate);
+  let bal = 0, grants = 0, contrib = 0;
+  for (let a = age; a < 18; a++){ const add = Math.min(grantYr, G.lifetime_max - grants); grants += add; contrib += yearly; bal = (bal + yearly + add) * (1 + g); }
+  document.getElementById("grant").textContent = CN.money(Math.round(grantYr));
+  document.getElementById("facts").innerHTML = [["Your savings to age 18", CN.money(Math.round(contrib))],["Grants to age 18", CN.money(Math.round(grants))],["Example value at 18", CN.money(Math.round(bal))]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = "Basic grant: " + Math.round(G.basic_rate*100) + "% of up to " + CN.money(G.annual_contribution_for_max) + " a year, up to " + CN.money(G.annual_max_with_carry_forward) + " a year with unused room, and " + CN.money(G.lifetime_max) + " per child in total. Last checked " + G.checked + ".";
+}
+["m","age","g"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>''')
+
+# ---------- Daycare ----------
+page('daycare-cost-calculator/','Daycare cost calculator for Ontario: $22 a day vs what you pay now','Compare the cost of a $22-a-day licensed child care spot in Ontario with your current daily fee, by month and by year.','''
+<h1>Daycare cost calculator</h1>
+<p class="lead">Licensed centres in Ontario's $10-a-day program charge parents at most $22 a day. Compare that with what you pay or were quoted.</p>
+<div class="card">
+  <div class="row2">
+    <label>Days a week in care<input id="d" inputmode="numeric" value="5"></label>
+    <label>Your current or quoted daily fee ($)<input id="fee" inputmode="decimal" placeholder="70"></label>
+  </div>
+  <div class="result" aria-live="polite"><div class="big" id="save">$0</div><p>a year saved with a capped spot</p><ul class="facts" id="facts"></ul></div>
+</div>
+<div class="card"><h2>Good to know</h2>
+<p>Spots at the capped fee are in high demand, and waitlists are long in many cities. Join several waitlists early, and check whether a centre takes part in the program before you sign. Use the <a href="../child-care-finder/">child care finder</a> to see licensed centres near you.</p>
+<p class="small" id="src"></p></div>
+''','''<script>
+CN.rates().then(R => { const D = R.daycare; CN.remember(["d","fee"]);
+function run(){
+  const d = Math.min(7, CN.num(document.getElementById("d"))), fee = CN.num(document.getElementById("fee")), cap = D.ontario_cwelcc_daily_cap;
+  const days = d * 52, capYr = days * cap, curYr = days * fee;
+  document.getElementById("save").textContent = CN.money(Math.max(0, Math.round(curYr - capYr)));
+  document.getElementById("facts").innerHTML = [["Capped spot ($" + cap + "/day)", CN.money(Math.round(capYr/12)) + "/month"],["Your fee", fee ? CN.money(Math.round(curYr/12)) + "/month" : "enter a fee"],["Days a year", days]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = "Uses Ontario's $" + cap + " daily cap. Last checked " + D.checked + ' (<a href="' + D.source + '">source</a>). Counts 52 weeks; most centres charge for statutory holidays too.';
+}
+["d","fee"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>''')
+
+# ---------- Finder ----------
+page('child-care-finder/','Ontario licensed child care finder','Search every licensed child care centre and home child care agency in Ontario by city, name or postal code, from the province\'s monthly open data.','''
+<h1>Licensed child care finder</h1>
+<p class="lead">Search every licensed child care centre in Ontario. The list comes from the province's open data and is refreshed every month.</p>
+<div class="card">
+  <label>City, postal code or centre name<input id="q" type="search" placeholder="e.g. Etobicoke, M9W or Little Sprouts" autocomplete="off"></label>
+  <label>Type<select id="type"><option value="">All types</option></select></label>
+  <p class="small" id="status">Loading the list…</p>
+</div>
+<ul class="list" id="results" aria-live="polite"></ul>
+<div class="card"><h2>Before you call a centre</h2>
+<p>Ask whether they take part in the $10-a-day program, how long the waitlist is for your baby's age group, and whether they charge a waitlist fee. Compare costs with the <a href="../daycare-cost-calculator/">daycare cost calculator</a>.</p>
+<p class="small">Data: <a href="https://data.ontario.ca/en/dataset/licensed-child-care-facilities-in-ontario">Licensed child care facilities in Ontario</a>, Ontario Ministry of Education, Open Government Licence – Ontario. Always confirm details with the centre.</p></div>
+''','''<script>
+(function(){
+const root = document.querySelector('link[rel="cn-root"]').href;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rows = [];
+fetch(new URL("data/childcare.json", root)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+  rows = d.rows || [];
+  const types = [...new Set(rows.map(r => r.type).filter(Boolean))].sort();
+  document.getElementById("type").innerHTML += types.map(t => '<option>' + esc(t) + '</option>').join("");
+  document.getElementById("status").textContent = rows.length.toLocaleString() + " licensed locations · list from " + d.period + " · updated " + d.updated;
+  CN.remember(["q"]); run();
+}).catch(() => { document.getElementById("status").textContent = "The list is being prepared. It is refreshed automatically each month, so please check back soon."; });
+function run(){
+  const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value;
+  const out = document.getElementById("results");
+  if (q.length < 2){ out.innerHTML = ""; return; }
+  const words = q.split(/\\s+/);
+  const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal).toLowerCase().includes(w))).slice(0, 60);
+  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.language, r.status].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
+}
+document.getElementById("q").addEventListener("input", run);
+document.getElementById("type").addEventListener("change", run);
+})();
+</script>''')
+
+# ---------- About ----------
+page('about/','About Cradle North and our sources','Who makes Cradle North, how the tools work, where every figure comes from, and how your data is handled.','''
+<h1>About Cradle North</h1>
+<p class="lead">Cradle North is a free set of tools for new parents in Ontario, made by a Toronto parent who wanted them for their own family.</p>
+<div class="card"><h2>Your privacy</h2><p>The tracker and calculators run in your browser. Nothing you type is sent to us or anyone else, and there are no accounts, ads or trackers.</p></div>
+<div class="card"><h2>Where the numbers come from</h2>
+<p>Every figure the calculators use lives in one <a href="../data/rates.json">rates file</a>, with the official page it came from and the date it was last checked. Automated checks compare these with official sources every week, and a person reviews any change before it goes live.</p>
+<ul>
+<li><a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html">EI maternity and parental benefits</a>, Service Canada</li>
+<li><a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview/canada-child-benefit-we-calculate-your-ccb.html">How the CCB is calculated</a>, Canada Revenue Agency</li>
+<li><a href="https://data.ontario.ca/en/dataset/licensed-child-care-facilities-in-ontario">Licensed child care facilities in Ontario</a>, Ontario open data</li>
+</ul></div>
+<div class="card"><h2>Not advice</h2><p>These tools give estimates and general information. They are not medical, legal, tax or financial advice. For health questions, call your doctor, midwife or Health811 (dial 811).</p></div>
+''')
+
+# sitemap
+urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['about/']
+open(os.path.join(R,'sitemap.xml'),'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{BASE}{u}</loc></url>\n' for u in urls)+'</urlset>\n')
+open(os.path.join(R,'robots.txt'),'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
+print('done')

@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://rishirajeshshah.github.io/Cradle-North/sitemap.xml

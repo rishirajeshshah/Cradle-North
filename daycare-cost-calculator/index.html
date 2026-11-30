@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daycare cost calculator for Ontario: $22 a day vs what you pay now</title>
+<meta name="description" content="Compare the cost of a $22-a-day licensed child care spot in Ontario with your current daily fee, by month and by year.">
+<link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/daycare-cost-calculator/">
+<link rel="cn-root" href="../">
+<link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Daycare cost calculator for Ontario: $22 a day vs what you pay now">
+<meta property="og:description" content="Compare the cost of a $22-a-day licensed child care spot in Ontario with your current daily fee, by month and by year.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="../"><img src="../tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools"><a href="../tracker/">Tracker</a><a href="../child-care-finder/">Child care</a><a href="../parental-leave-calculator/">Leave pay</a><a href="../child-benefit-calculator/">Child benefit</a><a href="../resp-calculator/">RESP</a><a href="../daycare-cost-calculator/" aria-current="page">Daycare cost</a></nav></div>
+<main>
+
+<h1>Daycare cost calculator</h1>
+<p class="lead">Licensed centres in Ontario's $10-a-day program charge parents at most $22 a day. Compare that with what you pay or were quoted.</p>
+<div class="card">
+  <div class="row2">
+    <label>Days a week in care<input id="d" inputmode="numeric" value="5"></label>
+    <label>Your current or quoted daily fee ($)<input id="fee" inputmode="decimal" placeholder="70"></label>
+  </div>
+  <div class="result" aria-live="polite"><div class="big" id="save">$0</div><p>a year saved with a capped spot</p><ul class="facts" id="facts"></ul></div>
+</div>
+<div class="card"><h2>Good to know</h2>
+<p>Spots at the capped fee are in high demand, and waitlists are long in many cities. Join several waitlists early, and check whether a centre takes part in the program before you sign. Use the <a href="../child-care-finder/">child care finder</a> to see licensed centres near you.</p>
+<p class="small" id="src"></p></div>
+
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
+<script src="../assets/site.js"></script>
+<script>
+CN.rates().then(R => { const D = R.daycare; CN.remember(["d","fee"]);
+function run(){
+  const d = Math.min(7, CN.num(document.getElementById("d"))), fee = CN.num(document.getElementById("fee")), cap = D.ontario_cwelcc_daily_cap;
+  const days = d * 52, capYr = days * cap, curYr = days * fee;
+  document.getElementById("save").textContent = CN.money(Math.max(0, Math.round(curYr - capYr)));
+  document.getElementById("facts").innerHTML = [["Capped spot ($" + cap + "/day)", CN.money(Math.round(capYr/12)) + "/month"],["Your fee", fee ? CN.money(Math.round(curYr/12)) + "/month" : "enter a fee"],["Days a year", days]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = "Uses Ontario's $" + cap + " daily cap. Last checked " + D.checked + ' (<a href="' + D.source + '">source</a>). Counts 52 weeks; most centres charge for statutory holidays too.';
+}
+["d","fee"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>
+</body>
+</html>

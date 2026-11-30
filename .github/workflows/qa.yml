@@ -1,0 +1,26 @@
+name: QA checks
+# The QA agent: every change must pass these checks before it can go live.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Check the rates file is valid
+        run: python3 -c "import json; json.load(open('data/rates.json'))"
+      - name: Serve the site and run the smoke tests
+        run: |
+          python3 -m http.server 8080 >/dev/null 2>&1 &
+          sleep 2
+          node tests/smoke.mjs

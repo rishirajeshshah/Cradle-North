@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parental leave pay calculator (EI) for Ontario parents</title>
+<meta name="description" content="Estimate weekly EI maternity and parental benefits in 2026, standard (55%) or extended (33%), and the total over your leave.">
+<link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/parental-leave-calculator/">
+<link rel="cn-root" href="../">
+<link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Parental leave pay calculator (EI) for Ontario parents">
+<meta property="og:description" content="Estimate weekly EI maternity and parental benefits in 2026, standard (55%) or extended (33%), and the total over your leave.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="../"><img src="../tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools"><a href="../tracker/">Tracker</a><a href="../child-care-finder/">Child care</a><a href="../parental-leave-calculator/" aria-current="page">Leave pay</a><a href="../child-benefit-calculator/">Child benefit</a><a href="../resp-calculator/">RESP</a><a href="../daycare-cost-calculator/">Daycare cost</a></nav></div>
+<main>
+
+<h1>Parental leave pay calculator</h1>
+<p class="lead">Estimate your weekly Employment Insurance (EI) maternity and parental benefits before tax.</p>
+<div class="card">
+  <label>Your yearly pay before tax ($)<input id="pay" inputmode="decimal" placeholder="65000"></label>
+  <label style="margin-bottom:4px">Are you the birth parent?</label>
+  <div class="seg" id="mat"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
+  <label style="margin-bottom:4px">Parental option</label>
+  <div class="seg" id="opt"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
+  <label>Parental weeks you will take<input id="weeks" inputmode="numeric" placeholder="35"></label>
+  <p class="small" id="weeksHint"></p>
+  <div class="result" aria-live="polite">
+    <div class="big" id="weekly">$0</div><p id="weeklyLabel">a week before tax</p>
+    <ul class="facts" id="facts"></ul>
+  </div>
+</div>
+<div class="card"><h2>How this works</h2>
+<p>EI pays a share of your average insurable weekly earnings, up to a weekly maximum. Standard parental is spread over fewer weeks at a higher rate; extended is spread over more weeks at a lower rate. You choose one option for both parents.</p>
+<p class="small" id="src"></p>
+<p class="small">This is an estimate. Service Canada uses your best weeks of insurable earnings in the qualifying period, so your real amount can differ. Benefits are taxable. Employer top-ups are not included. You can also try the <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html">official estimator</a>.</p></div>
+
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
+<script src="../assets/site.js"></script>
+<script>
+CN.rates().then(R => { const E = R.ei; let mat = "yes", opt = "standard";
+CN.remember(["pay","weeks"]);
+function run(){
+  const pay = CN.num(document.getElementById("pay")), weekly = pay / 52;
+  const rate = opt === "standard" ? E.standard_rate : E.extended_rate, cap = opt === "standard" ? E.standard_max_weekly : E.extended_max_weekly;
+  const maxOne = opt === "standard" ? E.standard_parental_weeks_one_parent : E.extended_parental_weeks_one_parent;
+  const maxShared = opt === "standard" ? E.standard_parental_weeks_shared_total : E.extended_parental_weeks_shared_total;
+  let w = CN.num(document.getElementById("weeks")); if (!w) w = maxOne; w = Math.min(w, maxOne);
+  document.getElementById("weeksHint").textContent = "One parent can take up to " + maxOne + " weeks. Two parents sharing can take up to " + maxShared + " weeks in total.";
+  const par = Math.min(weekly * rate, cap), matW = Math.min(weekly * E.standard_rate, E.standard_max_weekly);
+  const matWeeks = mat === "yes" ? E.maternity_weeks : 0;
+  document.getElementById("weekly").textContent = CN.money(Math.round(mat === "yes" ? matW : par));
+  document.getElementById("weeklyLabel").textContent = mat === "yes" ? "a week before tax during maternity leave" : "a week before tax during parental leave";
+  const total = matW * matWeeks + par * w;
+  const f = [];
+  if (mat === "yes") f.push(["Maternity, " + matWeeks + " weeks", CN.money(Math.round(matW)) + "/week"]);
+  f.push(["Parental (" + opt + "), " + w + " weeks", CN.money(Math.round(par)) + "/week"]);
+  f.push(["Total over " + (matWeeks + w) + " weeks", CN.money(Math.round(total))]);
+  f.push(["Unpaid waiting period", E.waiting_weeks + " week"]);
+  if (weekly * rate > cap) f.push(["Your pay is above the cap", "max " + CN.money(cap) + "/week"]);
+  document.getElementById("facts").innerHTML = f.map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = E.year + " figures: " + Math.round(E.standard_rate*100) + "% up to " + CN.money(E.standard_max_weekly) + " a week (standard), " + Math.round(E.extended_rate*100) + "% up to " + CN.money(E.extended_max_weekly) + " (extended). Last checked " + E.checked + ' against <a href="' + E.source + '">Service Canada</a>.';
+}
+CN.seg(document.getElementById("mat"), v => { mat = v; run(); });
+CN.seg(document.getElementById("opt"), v => { opt = v; document.getElementById("weeks").value = ""; run(); });
+["pay","weeks"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>
+</body>
+</html>

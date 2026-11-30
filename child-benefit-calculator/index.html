@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Canada Child Benefit calculator for Ontario families</title>
+<meta name="description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages.">
+<link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/child-benefit-calculator/">
+<link rel="cn-root" href="../">
+<link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Canada Child Benefit calculator for Ontario families">
+<meta property="og:description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="../"><img src="../tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools"><a href="../tracker/">Tracker</a><a href="../child-care-finder/">Child care</a><a href="../parental-leave-calculator/">Leave pay</a><a href="../child-benefit-calculator/" aria-current="page">Child benefit</a><a href="../resp-calculator/">RESP</a><a href="../daycare-cost-calculator/">Daycare cost</a></nav></div>
+<main>
+
+<h1>Canada Child Benefit calculator</h1>
+<p class="lead">Estimate your tax-free monthly Canada Child Benefit (CCB) from your family income.</p>
+<div class="card">
+  <label>Family net income for the year ($)<input id="inc" inputmode="decimal" placeholder="90000"></label>
+  <p class="small" style="margin-top:-8px">Use line 23600 of both parents' tax returns, added together.</p>
+  <div class="row2">
+    <label>Children under 6<input id="u6" inputmode="numeric" value="1"></label>
+    <label>Children aged 6 to 17<input id="o6" inputmode="numeric" value="0"></label>
+  </div>
+  <div class="result" aria-live="polite"><div class="big" id="monthly">$0</div><p>a month, tax-free</p><ul class="facts" id="facts"></ul></div>
+</div>
+<div class="card"><h2>How this works</h2>
+<p>Each child gets a maximum yearly amount, which is higher before age 6. Above a family income threshold, the benefit is reduced by a percentage that depends on how many children you have.</p>
+<p class="small" id="src"></p>
+<p class="small">An estimate only. It leaves out the Child Disability Benefit and the Ontario Child Benefit. Apply when your baby is born, usually through the birth registration. The CRA has an <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html">official calculator</a>.</p></div>
+
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
+<script src="../assets/site.js"></script>
+<script>
+CN.rates().then(R => { const C = R.ccb; CN.remember(["inc","u6","o6"]);
+function run(){
+  const inc = CN.num(document.getElementById("inc")), a = Math.floor(CN.num(document.getElementById("u6"))), b = Math.floor(CN.num(document.getElementById("o6")));
+  const n = a + b, max = a * C.max_under_6 + b * C.max_6_to_17;
+  let red = 0;
+  if (n > 0){ const r = C.rates[String(Math.min(n,4))];
+    if (inc > C.threshold_2) red = r.base_2 + r.rate_2 * (inc - C.threshold_2);
+    else if (inc > C.threshold_1) red = r.rate_1 * (inc - C.threshold_1); }
+  const yr = Math.max(0, max - red);
+  document.getElementById("monthly").textContent = CN.money(yr / 12, 2);
+  document.getElementById("facts").innerHTML = [["Yearly total", CN.money(Math.round(yr))],["Maximum before income reduction", CN.money(max)],["Reduction for your income", "- " + CN.money(Math.round(Math.min(red, max)))]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
+  document.getElementById("src").innerHTML = "Benefit year " + C.benefit_year + ": up to " + CN.money(C.max_under_6) + " per child under 6 and " + CN.money(C.max_6_to_17) + " per child 6 to 17. Last checked " + C.checked + ' against the <a href="' + C.source + '">CRA</a>.';
+}
+["inc","u6","o6"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
+</script>
+</body>
+</html>
