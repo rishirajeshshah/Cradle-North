@@ -221,7 +221,7 @@ function run(){
   if (q.length < 2){ out.innerHTML = ""; return; }
   const words = q.split(/\\s+/);
   const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal).toLowerCase().includes(w))).slice(0, 60);
-  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.language, r.status].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
+  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
 }
 document.getElementById("q").addEventListener("input", run);
 document.getElementById("type").addEventListener("change", run);

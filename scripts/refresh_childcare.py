@@ -74,8 +74,8 @@ rows, seen = [], set()
 for row in it:
     if not row or not v(row, c_name):
         continue
-    if v(row, c_closed):
-        continue  # closed or terminated
+    if v(row, c_closed) or v(row, c_status).lower() == "inactive":
+        continue  # closed, terminated or inactive
     addr = v(row, c_addr) or " ".join(x for x in (v(row, c_snum), v(row, c_sname), v(row, c_stype)) if x)
     rec = dict(name=v(row, c_name), licensee=v(row, c_lic), type=v(row, c_type), status=v(row, c_status),
                option=v(row, c_option), language=v(row, c_lang), address=addr.title() if addr.isupper() else addr,
