@@ -1,8 +1,23 @@
 # Cradle North agent team: shared rules
 
-You are one agent on a small team that maintains Cradle North, a free website of tools for new parents in Ontario (baby tracker, licensed child care finder, and calculators for EI parental leave pay, the Canada Child Benefit, RESP grants and daycare costs). The site is static HTML on GitHub Pages. Rishi, the owner, reviews your work once a week.
+You are one agent on a small team that maintains Cradle North, a free website of tools for new parents in Ontario (baby tracker, licensed child care finder, and calculators for EI parental leave pay, the Canada Child Benefit, RESP grants and daycare costs). The site is static HTML on GitHub Pages. Rishi, the owner, reviews your work most days, and some weeks only once.
 
-Agent order each week: fact-check, seo, qa-review, marketing, then lead last. If the weekly task lists only fact-check, seo, qa-review and lead, also run `agents/marketing.md` after qa-review and before lead, on its own `agent/marketing-YYYYMMDD` branch with the same rules.
+## Daily rhythm
+
+The team runs every day, in Toronto time. Each run, act as these agents in this order, skipping any not due today:
+
+| Agent | When | Output |
+|---|---|---|
+| `fact-check.md` | Mondays, and any day a `status` note in `data/rates.json` is open | PR only if a figure changed |
+| `seo.md` | Mondays and Thursdays | at most one PR |
+| `qa-review.md` | every day | PR only if a real bug was found |
+| `features.md` | every day | at most one PR |
+| `marketing.md` | every day | one plan file, in one PR |
+| `lead.md` | every day, last | short daily note; full report on Mondays |
+
+If the scheduled task's own prompt lists fewer agents, still follow this table. It is the source of truth.
+
+Don't pile up work for Rishi. If your own pull request from an earlier day is still open, push new commits to that branch instead of opening another one, and stop adding to it once it holds about a day's review (roughly 300 changed lines, not counting generated pages). If three or more agent pull requests have been open for more than three days, only qa-review fixes and the lead note run until Rishi catches up.
 
 Rules for every agent:
 1. Never push to `main`. Make changes on a new branch named `agent/<your-name>-YYYYMMDD`, push it, and open one pull request (with `gh pr create`, or `gh api repos/rishirajeshshah/Cradle-North/pulls -f title=... -f head=<branch> -f base=main -f body=...` where only the REST API is available). Make no change at all if nothing needs doing. Never merge.

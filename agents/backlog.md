@@ -1,0 +1,13 @@
+# Feature backlog
+
+Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time.
+
+- [ ] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`.
+- [ ] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed.
+- [ ] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share.
+- [ ] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements.
+- [ ] Parental leave calculator: a sharing planner that splits the weeks between two parents and shows each parent's weekly pay and dates from a chosen start date.
+- [ ] Child benefit calculator: add the Ontario Child Benefit, with figures and source from ontario.ca in `data/rates.json`.
+- [ ] New guide: "After your baby is born in Ontario: the paperwork". Covers birth registration, SIN, CCB, OHIP and EI, in order, each linking to the official page.
+- [ ] Daycare cost calculator: add the Ontario Child Care Tax Credit (CARE) estimate, from official figures.
+- [ ] Tracker: support twins, with a baby switcher and a separate log for each baby.
