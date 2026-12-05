@@ -2,7 +2,7 @@
 // Set ENDPOINT to the Google Apps Script web app URL (ends in /exec) to turn it on.
 // While ENDPOINT is empty the form never shows, so the site works as before.
 (function(){
-const ENDPOINT = "";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbx3JfVqlyzOCU4BFVLVekt8qekO3XLXBep1b3q_rk_0dIFLznFcyDSCYoN5df6L7c-Fog/exec";
 const ALLOW_SKIP = true;   // false = parents must sign up before using any tool
 const KEY = "cn.signup";   // "joined" or "skipped", kept on this phone only
 const CONSENT_TEXT = "Yes, send me Cradle North's monthly email about benefit changes and new tools for Ontario parents. I can unsubscribe at any time.";

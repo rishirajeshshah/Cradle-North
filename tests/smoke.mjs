@@ -9,6 +9,9 @@ const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+// Most checks act as a parent who already skipped the sign-up form; the form has its own check below.
+const skipGate = c => c.addInitScript(() => { try { localStorage.setItem("cn.signup", "skipped"); } catch(e){} });
+await skipGate(ctx);
 for (const path of pages) {
   const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", e => errs.push(e.message));
@@ -39,13 +42,12 @@ await p.click(".dbtn.d-pee");
 await p.click("#bottleBtn"); await p.fill("#fMl", "60"); await p.click("#save");
 const n = await p.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.length);
 if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
-// Sign-up form: off while ENDPOINT is empty (checked by the page tests above). Here it is
-// switched on with a fake endpoint to check it shows, needs an email, sends, and stays away after.
+// Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
   const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await gc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   const sent = [];
-  await gc.route("**/assets/gate.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('const ENDPOINT = "";', 'const ENDPOINT = "https://example.test/exec";') }); });
+  await gc.route("**/assets/gate.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/const ENDPOINT = "[^"]*";/, 'const ENDPOINT = "https://example.test/exec";') }); });
   await gc.route("https://example.test/**", r => { sent.push(r.request().postData()); r.fulfill({ status: 200, body: "{}" }); });
   const g = await gc.newPage();
   await g.goto(BASE + "resp-calculator/");
