@@ -756,5 +756,6 @@ if (!S.settings.onboarded && !S.entries.length) openSettings(true);
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch(e){} }
 })();
 </script>
+<script src="../assets/gate.js" defer></script>
 </body>
 </html>
