@@ -10,6 +10,11 @@
 const SHEET_NAME = 'Sign-ups';
 const NOTIFY_EMAIL = ''; // optional: an address to get a note for each new sign-up
 
+// Opening the /exec URL in a browser runs this, so you can check the deployment works.
+function doGet() {
+  return ContentService.createTextOutput('Cradle North sign-up form is connected. You can close this tab.');
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
@@ -19,6 +24,7 @@ function doPost(e) {
     const email = String(d.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json_({ ok: false });
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) throw new Error('Open this script from the sheet: Extensions > Apps Script.');
     const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     if (sh.getLastRow() === 0) {
       sh.appendRow(['Timestamp', 'Email', 'First name', 'Baby month', 'City', 'Email consent', 'Consent wording',
