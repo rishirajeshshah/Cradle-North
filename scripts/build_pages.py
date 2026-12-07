@@ -48,6 +48,7 @@ page('','Cradle North: free tools for new parents in Ontario','Free tools for ne
   <a class="tool" href="resp-calculator/"><span class="ico">🎓</span><b>RESP grant</b><span>How much free government money your RESP could collect, and what it might grow to.</span></a>
   <a class="tool" href="daycare-cost-calculator/"><span class="ico">🧮</span><b>Daycare cost</b><span>Compare a $22-a-day spot with what you pay now, by month and by year.</span></a>
 </div>
+<div class="card" style="margin-top:14px"><h2>Just had a baby?</h2><p>See <a href="after-birth/">what to apply for after the birth</a>: birth registration, health card, Canada Child Benefit and EI, with the official link for each.</p></div>
 ''')
 
 # ---------- EI ----------
@@ -228,6 +229,33 @@ document.getElementById("type").addEventListener("change", run);
 })();
 </script>''')
 
+# ---------- Guide: after the birth ----------
+# Every fact below is from the official page linked beside it, read 2026-12-07.
+# The fact-check agent should recheck these links when it runs.
+page('after-birth/','After your baby is born in Ontario: birth registration, health card, CCB and EI','What to do after a birth in Ontario: register the birth within 30 days, get your baby a health card, apply for the Canada Child Benefit and claim EI maternity and parental benefits.','''
+<h1>After your baby is born: what to apply for</h1>
+<p class="lead">Four things most Ontario parents need to do in the first weeks, in plain language, with the official page for each. Last checked 2026-12-07.</p>
+<div class="card"><h2>1. Register the birth (within 30 days)</h2>
+<p>Ontario asks you to register your baby's birth within 30 days. Registering online is free for babies under 12 months, and all parents must be present to certify the birth.</p>
+<p>The online newborn bundle lets you apply for five things at once: the birth registration, a birth certificate, your baby's Social Insurance Number (SIN), Canada child benefits (including Ontario's child benefits), and a referral for education savings. The SIN, child benefits and the referral cost nothing. The birth certificate has a fee.</p>
+<p class="small">Source: <a href="https://www.ontario.ca/page/register-birth-new-baby">Register a birth (new baby)</a>, ontario.ca</p></div>
+<div class="card"><h2>2. Get your baby an Ontario health card</h2>
+<p>A baby born in an Ontario hospital, or with a registered midwife, does not get a health card automatically. Staff or your midwife should give you the Ontario Health Coverage Infant Registration form. They send the top part for you. Keep the bottom part: it shows your baby's health number until the card arrives in the mail, within 8 weeks.</p>
+<p>If you did not get the form, or your baby was born somewhere else, apply at a ServiceOntario centre.</p>
+<p class="small">Source: <a href="https://www.ontario.ca/page/apply-ohip-and-get-health-card">Apply for OHIP and get a health card</a>, ontario.ca</p></div>
+<div class="card"><h2>3. Apply for the Canada Child Benefit</h2>
+<p>The easiest way is to tick the child benefits option when you register the birth online (step 1). If you missed it, apply in your CRA account under "Benefits and credits", or by mail with form RC66.</p>
+<p>Want a rough monthly amount first? Try the <a href="../child-benefit-calculator/">Canada Child Benefit calculator</a>.</p>
+<p class="small">Source: <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit/how-apply.html">How to apply for the CCB</a>, Canada Revenue Agency</p></div>
+<div class="card"><h2>4. Claim EI maternity and parental benefits</h2>
+<p>Apply online as soon as you stop working. If you apply more than 4 weeks after your last day of work, you may lose benefits. Do not wait for your Record of Employment: apply first and send documents after. You will need your SIN and the names and addresses of your employers from the past 52 weeks.</p>
+<p>Maternity benefits can start as early as 12 weeks before your due date. Estimate your weekly pay with the <a href="../parental-leave-calculator/">parental leave pay calculator</a>.</p>
+<p class="small">Source: <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/apply.html">EI maternity and parental benefits: Apply</a>, Service Canada</p></div>
+<div class="card"><h2>Next: child care and savings</h2>
+<p>Many families join child care waitlists early. Search every licensed centre with the <a href="../child-care-finder/">child care finder</a>, and see what an RESP could collect in grants with the <a href="../resp-calculator/">RESP calculator</a>.</p>
+<p class="small">This is general information, not legal or financial advice. Rules can change, so check the official page before you apply.</p></div>
+''')
+
 # ---------- About ----------
 page('about/','About Cradle North and our sources','Who makes Cradle North, how the tools work, where every figure comes from, and how your data is handled.','''
 <h1>About Cradle North</h1>
@@ -244,7 +272,7 @@ page('about/','About Cradle North and our sources','Who makes Cradle North, how 
 ''')
 
 # sitemap
-urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['about/']
+urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['after-birth/','about/']
 open(os.path.join(R,'sitemap.xml'),'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{BASE}{u}</loc></url>\n' for u in urls)+'</urlset>\n')
 open(os.path.join(R,'robots.txt'),'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
 print('done')
