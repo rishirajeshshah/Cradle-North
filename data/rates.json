@@ -2,8 +2,10 @@
   "_note": "Single source of truth for every figure the calculators use. The fact-check agent compares these with the official pages listed under each section and opens a pull request when they change.",
   "ei": {
     "year": 2026,
-    "checked": "2026-11-30",
+    "checked": "2026-12-07",
     "source": "https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html",
+    "source_maternity_weeks": "https://www.canada.ca/en/employment-social-development/programs/ei/ei-list/reports/digest/chapter-12/maternity-benefits.html",
+    "source_waiting_period": "https://www.canada.ca/en/services/benefits/ei/waiting-period.html",
     "standard_rate": 0.55,
     "standard_max_weekly": 729,
     "extended_rate": 0.33,
@@ -13,12 +15,11 @@
     "standard_parental_weeks_shared_total": 40,
     "extended_parental_weeks_one_parent": 61,
     "extended_parental_weeks_shared_total": 69,
-    "waiting_weeks": 1,
-    "status": "Rates, 2026 maximums and parental weeks (35/61 for one parent, plus 5/8 when shared) read on the official page on 2026-11-30. Maternity weeks (15) appear only in the page's estimator, and the one-week waiting period is not stated on this page; confirm both."
+    "waiting_weeks": 1
   },
   "ccb": {
     "benefit_year": "July 2026 to June 2027",
-    "checked": "2026-11-30",
+    "checked": "2026-12-07",
     "source": "https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit/how-much.html",
     "max_under_6": 8157,
     "max_6_to_17": 6883,
