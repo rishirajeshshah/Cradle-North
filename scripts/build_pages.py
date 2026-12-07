@@ -144,7 +144,7 @@ page('resp-calculator/','RESP grant calculator: how much free money your child c
     <label>Child's age today<input id="age" inputmode="numeric" value="0"></label>
   </div>
   <label>Example yearly growth (%)<input id="g" inputmode="decimal" value="4"></label>
-  <div class="result" aria-live="polite"><div class="big" id="grant">$0</div><p>in grants each year</p><ul class="facts" id="facts"></ul></div>
+  <div class="result" aria-live="polite"><div class="big" id="grant">$0</div><p id="grantLabel">in grants each year</p><ul class="facts" id="facts"></ul></div>
 </div>
 <div class="card"><h2>How this works</h2>
 <p>The basic grant matches a share of each year's contribution, up to a yearly and a lifetime maximum. Saving about $208 a month ($2,500 a year) collects the full basic grant. Families with lower incomes can get an extra grant and the Canada Learning Bond, which this page does not include.</p>
@@ -153,11 +153,13 @@ page('resp-calculator/','RESP grant calculator: how much free money your child c
 ''','''<script>
 CN.rates().then(R => { const G = R.cesg; CN.remember(["m","age","g"]);
 function run(){
-  const yearly = CN.num(document.getElementById("m")) * 12, age = Math.min(17, Math.floor(CN.num(document.getElementById("age")))), g = CN.num(document.getElementById("g")) / 100;
-  const grantYr = Math.min(yearly * G.basic_rate, G.annual_contribution_for_max * G.basic_rate);
+  const yearly = CN.num(document.getElementById("m")) * 12, age = Math.floor(CN.num(document.getElementById("age"))), g = CN.num(document.getElementById("g")) / 100;
+  // Grants stop after the year the child turns last_eligible_age (17), so an older child gets none.
+  const grantYr = age > G.last_eligible_age ? 0 : Math.min(yearly * G.basic_rate, G.annual_contribution_for_max * G.basic_rate);
   let bal = 0, grants = 0, contrib = 0;
   for (let a = age; a < 18; a++){ const add = Math.min(grantYr, G.lifetime_max - grants); grants += add; contrib += yearly; bal = (bal + yearly + add) * (1 + g); }
   document.getElementById("grant").textContent = CN.money(Math.round(grantYr));
+  document.getElementById("grantLabel").textContent = age > G.last_eligible_age ? "in grants: the grant stops after the year a child turns " + G.last_eligible_age : "in grants each year";
   document.getElementById("facts").innerHTML = [["Your savings to age 18", CN.money(Math.round(contrib))],["Grants to age 18", CN.money(Math.round(grants))],["Example value at 18", CN.money(Math.round(bal))]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
   document.getElementById("src").innerHTML = "Basic grant: " + Math.round(G.basic_rate*100) + "% of up to " + CN.money(G.annual_contribution_for_max) + " a year, up to " + CN.money(G.annual_max_with_carry_forward) + " a year with unused room, and " + CN.money(G.lifetime_max) + " per child in total. Last checked " + G.checked + ".";
 }
@@ -220,7 +222,7 @@ function run(){
   const out = document.getElementById("results");
   if (q.length < 2){ out.innerHTML = ""; return; }
   const words = q.split(/\\s+/);
-  const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal).toLowerCase().includes(w))).slice(0, 60);
+  const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
   out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
 }
 document.getElementById("q").addEventListener("input", run);
