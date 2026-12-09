@@ -2,8 +2,10 @@
   "_note": "Single source of truth for every figure the calculators use. The fact-check agent compares these with the official pages listed under each section and opens a pull request when they change.",
   "ei": {
     "year": 2026,
-    "checked": "2026-11-29",
+    "checked": "2026-12-07",
     "source": "https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html",
+    "source_maternity_weeks": "https://www.canada.ca/en/employment-social-development/programs/ei/ei-list/reports/digest/chapter-12/maternity-benefits.html",
+    "source_waiting_period": "https://www.canada.ca/en/services/benefits/ei/waiting-period.html",
     "standard_rate": 0.55,
     "standard_max_weekly": 729,
     "extended_rate": 0.33,
@@ -13,55 +15,51 @@
     "standard_parental_weeks_shared_total": 40,
     "extended_parental_weeks_one_parent": 61,
     "extended_parental_weeks_shared_total": 69,
-    "waiting_weeks": 1,
-    "status": "Rates and maximums read from the official page on 2026-11-29. Maternity weeks (15) and the one-week waiting period are from memory; confirm."
+    "waiting_weeks": 1
   },
   "ccb": {
-    "benefit_year": "July 2025 to June 2026",
-    "checked": "2026-11-29",
-    "source": "https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit-overview/canada-child-benefit-we-calculate-your-ccb.html",
-    "max_under_6": 7997,
-    "max_6_to_17": 6748,
-    "threshold_1": 37487,
-    "threshold_2": 81222,
+    "benefit_year": "July 2026 to June 2027",
+    "checked": "2026-12-07",
+    "source": "https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit/how-much.html",
+    "max_under_6": 8157,
+    "max_6_to_17": 6883,
+    "threshold_1": 38237,
+    "threshold_2": 82847,
     "rates": {
       "1": {
         "rate_1": 0.07,
-        "base_2": 3061,
+        "base_2": 3123,
         "rate_2": 0.032
       },
       "2": {
         "rate_1": 0.135,
-        "base_2": 5904,
+        "base_2": 6022,
         "rate_2": 0.057
       },
       "3": {
         "rate_1": 0.19,
-        "base_2": 8310,
+        "base_2": 8476,
         "rate_2": 0.08
       },
       "4": {
         "rate_1": 0.23,
-        "base_2": 10059,
+        "base_2": 10260,
         "rate_2": 0.095
       }
-    },
-    "status": "Figures are for July 2025 to June 2026 from the CRA page; the fact-check agent must update them to the July 2026 to June 2027 benefit year."
+    }
   },
   "cesg": {
-    "checked": "2026-11-29",
-    "source": "",
+    "checked": "2026-11-30",
+    "source": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/canada-education-savings-programs-cesp/canada-education-savings-grant-cesg.html",
     "basic_rate": 0.2,
     "annual_contribution_for_max": 2500,
     "annual_max_with_carry_forward": 1000,
     "lifetime_max": 7200,
-    "last_eligible_age": 17,
-    "status": "Long-standing program figures entered from memory; the fact-check agent must confirm them on canada.ca and add the source link."
+    "last_eligible_age": 17
   },
   "daycare": {
-    "checked": "2026-11-29",
-    "source": "https://www.ctvnews.ca/toronto/politics/queens-park/article/four-years-into-10day-program-child-care-waitlists-growing-in-some-ontario-cities/",
-    "ontario_cwelcc_daily_cap": 22,
-    "status": "Ontario's $22 daily fee cap as reported by CTV News on 2026-09-15; confirm on ontario.ca."
+    "checked": "2026-11-30",
+    "source": "https://www.ontario.ca/document/child-care-centre-licensing-manual/part-2-canada-wide-early-learning-and-child-care-cwelcc",
+    "ontario_cwelcc_daily_cap": 22
   }
 }
