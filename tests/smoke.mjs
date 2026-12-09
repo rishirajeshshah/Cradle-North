@@ -35,6 +35,15 @@ if ((await p.textContent("#monthly")).trim() !== "$400.43") fail("CCB calculator
 // RESP: $208.33/month -> $500 grant
 await p.goto(BASE + "resp-calculator/"); await p.fill("#m", "250");
 if ((await p.textContent("#grant")).trim() !== "$500") fail("RESP calculator: expected $500, got " + await p.textContent("#grant"));
+// RESP: grants stop after the year the child turns 17, so an 18-year-old gets $0 (bug fixed 2026-12-07: it showed $500)
+await p.fill("#age", "18");
+if ((await p.textContent("#grant")).trim() !== "$0") fail("RESP calculator: expected $0 grant at age 18, got " + await p.textContent("#grant"));
+// Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
+await p.goto(BASE + "child-care-finder/");
+await p.waitForFunction(() => /licensed locations/.test(document.getElementById("status").textContent));
+const pc = await p.evaluate(() => fetch("../data/childcare.json").then(r => r.json()).then(d => d.rows.find(r => / /.test(r.postal || "")).postal));
+await p.fill("#q", pc.replace(/\s/g, ""));
+if (!(await p.textContent("#results")).includes(pc)) fail("Finder: no result for postal code " + pc + " typed without a space");
 // Tracker: log a diaper and a bottle
 await p.goto(BASE + "tracker/");
 if (await p.isVisible("#sSave")) await p.click("#sSave");
