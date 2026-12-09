@@ -1,5 +1,5 @@
 // Cradle North tracker offline cache. Bump VERSION when any file changes.
-const VERSION = 'cradlenorth-tracker-v3';
+const VERSION = 'cradlenorth-tracker-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

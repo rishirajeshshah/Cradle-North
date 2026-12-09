@@ -42,6 +42,28 @@ await p.click(".dbtn.d-pee");
 await p.click("#bottleBtn"); await p.fill("#fMl", "60"); await p.click("#save");
 const n = await p.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.length);
 if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
+// Tracker time zone and midnight checks, run as a parent in Toronto at 8:30 pm.
+{
+  const tz = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" });
+  await tz.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(tz);
+  const q = await tz.newPage();
+  await q.clock.setFixedTime(new Date("2026-11-30T20:30:00-05:00"));
+  // Bug fixed 2026-11-30: tomorrow's birth date was accepted after 7 pm, because "YYYY-MM-DD" was read as UTC midnight.
+  await q.goto(BASE + "tracker/");
+  await q.fill("#sBirth", "2026-12-01"); await q.click("#sSave");
+  const saved = await q.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2") || "{}").settings?.birth || "");
+  if (saved) fail("Tracker: a birth date of tomorrow was accepted (" + saved + ")");
+  // Bug fixed 2026-11-30: a sleep from 11 pm to 3 am counted all 4 hours on the day it started.
+  await q.evaluate(() => {
+    const t = new Date(2026, 10, 29, 23, 0).getTime();
+    localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "s1", type: "sleep", t, end: t + 4 * 3600e3 }], settings: { onboarded: true }, feed: null, sleep: null }));
+  });
+  await q.reload(); await q.waitForTimeout(300);
+  const today = (await q.textContent("#totals")) || "";
+  if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
+  await tz.close();
+}
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
   const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });

@@ -237,7 +237,7 @@ page('about/','About Cradle North and our sources','Who makes Cradle North, how 
 <div class="card" id="privacy"><h2>Your privacy</h2>
 <p>The tracker and calculators run in your browser. What you type into them, such as feeds, diapers, income or fees, stays on your phone and is never sent to us. There are no accounts, ads or advertising trackers.</p>
 <p>The first time you open a tool, we ask for your email. If you fill in that form, we keep only what you give us: your email, and if you choose, your first name, your baby's due or birth month, and your city or town. We also note which tool you opened and how you found us. We use this to understand who the tools help and, only if you tick the box, to send you a monthly email about benefit changes and new tools. You can unsubscribe from any email at any time.</p>
-<p>The list is kept in a private Google Sheet that only Cradle North can see. Google may store it outside Canada. We never sell or share it. To see, change or delete what we hold about you, reply to any email from us and ask.</p></div>
+<p>The list is kept in a private Google Sheet that only Cradle North can see. Google may store it outside Canada. We never sell or share it. To see, change or delete what we hold about you, or to ask a privacy question, email <a href="mailto:rishirajeshshah@gmail.com">rishirajeshshah@gmail.com</a>.</p></div>
 <div class="card"><h2>Where the numbers come from</h2>
 <p>Every figure the calculators use lives in one <a href="../data/rates.json">rates file</a>, with the official page it came from and the date it was last checked. Automated checks compare these with official sources every week, and a person reviews any change before it goes live.</p>
 <ul>
