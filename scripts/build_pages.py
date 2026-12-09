@@ -54,7 +54,24 @@ page('','Cradle North: free tools for new parents in Ontario','Free tools for ne
 ''')
 
 # ---------- EI ----------
-page('parental-leave-calculator/','Parental leave pay calculator (EI) for Ontario parents','Estimate weekly EI maternity and parental benefits in 2026, standard (55%) or extended (33%), and the total over your leave.','''
+# The common questions below are filled in from data/rates.json when this script runs,
+# so re-run it whenever the EI figures change.
+import json
+E=json.load(open(os.path.join(R,'data','rates.json')))['ei']
+def _m(x): return '${:,.0f}'.format(x)
+_std_pct=round(E['standard_rate']*100); _ext_pct=round(E['extended_rate']*100)
+_std_total=E['standard_max_weekly']*E['standard_parental_weeks_one_parent']
+_ext_total=E['extended_max_weekly']*E['extended_parental_weeks_one_parent']
+EI_FAQ=f'''<div class="card"><h2>Common questions</h2>
+<h3>How much is EI parental leave pay in {E['year']}?</h3>
+<p>Standard parental benefits pay {_std_pct}% of your average insurable weekly earnings, up to {_m(E['standard_max_weekly'])} a week. Extended parental benefits pay {_ext_pct}%, up to {_m(E['extended_max_weekly'])} a week. Maternity benefits use the standard rate and maximum.</p>
+<h3>How many weeks of parental leave can I get?</h3>
+<p>One parent can get up to {E['standard_parental_weeks_one_parent']} weeks of standard or up to {E['extended_parental_weeks_one_parent']} weeks of extended parental benefits. When two parents share, they get {E['standard_parental_weeks_shared_total']-E['standard_parental_weeks_one_parent']} more weeks of standard or {E['extended_parental_weeks_shared_total']-E['extended_parental_weeks_one_parent']} more weeks of extended, for up to {E['standard_parental_weeks_shared_total']} or {E['extended_parental_weeks_shared_total']} weeks in total.</p>
+<h3>Does extended leave pay more in total?</h3>
+<p>Only a little, and over a much longer time. For one parent at the maximum, {E['standard_parental_weeks_one_parent']} standard weeks add up to about {_m(_std_total)} before tax, and {E['extended_parental_weeks_one_parent']} extended weeks add up to about {_m(_ext_total)}. Below the maximum, the difference depends on your pay. Use the calculator above with your own numbers.</p>
+<p class="small">Source: <a href="{E['source']}">EI maternity and parental benefits: how much you could receive</a>, Service Canada. Figures last checked {E['checked']}.</p></div>
+'''
+page('parental-leave-calculator/',f"EI maternity and parental leave pay calculator for Ontario ({E['year']})",f"Estimate weekly EI maternity and parental benefits in {E['year']}: standard ({_std_pct}%, up to {_m(E['standard_max_weekly'])} a week) or extended ({_ext_pct}%, up to {_m(E['extended_max_weekly'])}), and the total over your leave.",'''
 <h1>Parental leave pay calculator</h1>
 <p class="lead">Estimate your weekly Employment Insurance (EI) maternity and parental benefits before tax.</p>
 <div class="card">
@@ -74,7 +91,7 @@ page('parental-leave-calculator/','Parental leave pay calculator (EI) for Ontari
 <p>EI pays a share of your average insurable weekly earnings, up to a weekly maximum. Standard parental is spread over fewer weeks at a higher rate; extended is spread over more weeks at a lower rate. You choose one option for both parents.</p>
 <p class="small" id="src"></p>
 <p class="small">This is an estimate. Service Canada uses your best weeks of insurable earnings in the qualifying period, so your real amount can differ. Benefits are taxable. Employer top-ups are not included. You can also try the <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html">official estimator</a>.</p></div>
-''','''<script>
+'''+EI_FAQ,'''<script>
 CN.rates().then(R => { const E = R.ei; let mat = "yes", opt = "standard";
 CN.remember(["pay","weeks"]);
 function run(){
