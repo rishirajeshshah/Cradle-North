@@ -5,6 +5,8 @@ NAV=[('tracker/','Tracker'),('child-care-finder/','Child care'),('parental-leave
 def page(path,title,desc,body,script=''):
     depth=path.count('/')
     root='../'*depth if depth else './'
+    # The sign-up form (assets/gate.js) shows on tool pages only, not on the home or about page.
+    gate='' if path in ('','about/') else f'<script src="{root}assets/gate.js" defer></script>\n'
     nav=''.join(f'<a href="{root}{h}"{" aria-current=\"page\"" if h==path else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en-CA">
@@ -29,7 +31,7 @@ def page(path,title,desc,body,script=''):
 </main>
 <footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="{root}about/">About and sources</a></footer>
 <script src="{root}assets/site.js"></script>
-{script}
+{gate}{script}
 </body>
 </html>
 '''
@@ -39,7 +41,7 @@ def page(path,title,desc,body,script=''):
 # ---------- home ----------
 page('','Cradle North: free tools for new parents in Ontario','Free tools for new parents in Ontario: a baby tracker, a licensed child care finder, and calculators for parental leave pay, the Canada Child Benefit, RESP grants and daycare costs.','''
 <h1>Free tools for new parents in Ontario</h1>
-<p class="lead">Track your baby's day, find licensed child care, and work out your leave pay and benefits. No ads, no account, and nothing you type leaves your phone.</p>
+<p class="lead">Track your baby's day, find licensed child care, and work out your leave pay and benefits. No ads, and what you type into the tools stays on your phone.</p>
 <div class="grid">
   <a class="tool" href="tracker/"><span class="ico">🍼</span><b>Baby tracker</b><span>Feeds with a pause-able timer, bottles, pumping, diapers with daily targets, and sleep.</span></a>
   <a class="tool" href="child-care-finder/"><span class="ico">🏫</span><b>Child care finder</b><span>Every licensed child care centre in Ontario, from the province's own monthly list.</span></a>
@@ -232,7 +234,10 @@ document.getElementById("type").addEventListener("change", run);
 page('about/','About Cradle North and our sources','Who makes Cradle North, how the tools work, where every figure comes from, and how your data is handled.','''
 <h1>About Cradle North</h1>
 <p class="lead">Cradle North is a free set of tools for new parents in Ontario, made by a Toronto parent who wanted them for their own family.</p>
-<div class="card"><h2>Your privacy</h2><p>The tracker and calculators run in your browser. Nothing you type is sent to us or anyone else, and there are no accounts, ads or trackers.</p></div>
+<div class="card" id="privacy"><h2>Your privacy</h2>
+<p>The tracker and calculators run in your browser. What you type into them, such as feeds, diapers, income or fees, stays on your phone and is never sent to us. There are no accounts, ads or advertising trackers.</p>
+<p>The first time you open a tool, we ask for your email. If you fill in that form, we keep only what you give us: your email, and if you choose, your first name, your baby's due or birth month, and your city or town. We also note which tool you opened and how you found us. We use this to understand who the tools help and, only if you tick the box, to send you a monthly email about benefit changes and new tools. You can unsubscribe from any email at any time.</p>
+<p>The list is kept in a private Google Sheet that only Cradle North can see. Google may store it outside Canada. We never sell or share it. To see, change or delete what we hold about you, or to ask a privacy question, email <a href="mailto:rishirajeshshah@gmail.com">rishirajeshshah@gmail.com</a>.</p></div>
 <div class="card"><h2>Where the numbers come from</h2>
 <p>Every figure the calculators use lives in one <a href="../data/rates.json">rates file</a>, with the official page it came from and the date it was last checked. Automated checks compare these with official sources every week, and a person reviews any change before it goes live.</p>
 <ul>
