@@ -1,13 +1,32 @@
 # Feature backlog
 
-Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time.
+Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time. Items marked (health) follow the health content rules in `agents/features.md`.
 
+## Now
+- [ ] (health) Ontario vaccine schedule for babies and toddlers: a page listing each routine vaccine by age (2, 4, 6, 12, 15 and 18 months), from Ontario's publicly funded immunization schedule on ontario.ca. Store the schedule in `data/health.json` with its source and checked date. Add a tracker option to enter the baby's birth date and see the upcoming due dates, plus "Bring your yellow card" and how to report to public health.
+- [ ] (health) When to call a doctor or 911: a short page of warning signs in newborns (for example fever under 3 months, trouble breathing, fewer wet diapers, yellow skin), each quoted from an official source (Caring for Kids by the Canadian Paediatric Society, Health811, ontario.ca). Prominent "Call 911 / Health811" buttons, and a link from the tracker's diaper targets.
+- [ ] (health) Baby cues: a guide to hunger, tiredness, overstimulation and "I'm full" cues, with early and late signs, from Caring for Kids and public health sources. Link it from the tracker's feed and sleep cards.
+- [ ] Baby sign language starter: 10 common signs (milk, more, all done, eat, sleep and so on), each with a plain description of the hand shape and when babies usually start, from reputable sources. No health claims.
 - [ ] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`.
-- [ ] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed.
 - [ ] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share.
+
+## Next
+- [ ] (health) Milestones checklist by age (2, 4, 6, 9, 12, 18 months), from the Canadian Paediatric Society or Ontario's Looksee/Nipissing (NDDS) checklist where licensing allows. Framed as "talk to your doctor if", never a diagnosis.
+- [ ] (health) Safe sleep guide: Canada's safe sleep advice for infants from canada.ca, as a short checklist.
+- [ ] (health) Starting solids: when and how, iron-rich first foods and allergen introduction, from Health Canada and Caring for Kids.
 - [ ] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements.
+- [ ] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed.
 - [ ] Parental leave calculator: a sharing planner that splits the weeks between two parents and shows each parent's weekly pay and dates from a chosen start date.
 - [ ] Child benefit calculator: add the Ontario Child Benefit, with figures and source from ontario.ca in `data/rates.json`.
-- [ ] New guide: "After your baby is born in Ontario: the paperwork". Covers birth registration, SIN, CCB, OHIP and EI, in order, each linking to the official page.
 - [ ] Daycare cost calculator: add the Ontario Child Care Tax Credit (CARE) estimate, from official figures.
+
+## Later
+- [ ] Tracker: vaccine log (date given, which vaccine), kept on the phone, and printable for appointments.
 - [ ] Tracker: support twins, with a baby switcher and a separate log for each baby.
+- [ ] (health) Postpartum mental health: signs and where to get help in Ontario (Health811, public health units, crisis lines), from official sources.
+
+## Done
+- [x] New guide: "After your baby is born in Ontario: the paperwork" (#7).
+
+## Ideas from the agents
+New ideas go here, each with the parent problem it solves and a likely official source. The feature agent moves the best one into "Now" or "Next" every Monday.
