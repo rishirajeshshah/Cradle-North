@@ -91,6 +91,7 @@ page('parental-leave-calculator/',f"EI maternity and parental leave pay calculat
 <p>EI pays a share of your average insurable weekly earnings, up to a weekly maximum. Standard parental is spread over fewer weeks at a higher rate; extended is spread over more weeks at a lower rate. You choose one option for both parents.</p>
 <p class="small" id="src"></p>
 <p class="small">This is an estimate. Service Canada uses your best weeks of insurable earnings in the qualifying period, so your real amount can differ. Benefits are taxable. Employer top-ups are not included. You can also try the <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/benefit-amount.html">official estimator</a>.</p></div>
+<div class="card"><h2>Ready to apply?</h2><p>Our guide <a href="../after-birth/">after your baby is born</a> lists what to apply for and in what order: birth registration, health card, Canada Child Benefit and EI, with the official link for each.</p></div>
 '''+EI_FAQ,'''<script>
 CN.rates().then(R => { const E = R.ei; let mat = "yes", opt = "standard";
 CN.remember(["pay","weeks"]);
@@ -137,6 +138,7 @@ page('child-benefit-calculator/','Canada Child Benefit calculator for Ontario fa
 <p>Each child gets a maximum yearly amount, which is higher before age 6. Above a family income threshold, the benefit is reduced by a percentage that depends on how many children you have.</p>
 <p class="small" id="src"></p>
 <p class="small">An estimate only. It leaves out the Child Disability Benefit and the Ontario Child Benefit. Apply when your baby is born, usually through the birth registration. The CRA has an <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html">official calculator</a>.</p></div>
+<div class="card"><h2>How to apply</h2><p>The easiest way to apply for the CCB is to tick the child benefits option when you register the birth online. Our guide <a href="../after-birth/">after your baby is born</a> walks through it step by step, with the official link for each form.</p></div>
 ''','''<script>
 CN.rates().then(R => { const C = R.ccb; CN.remember(["inc","u6","o6"]);
 function run(){
