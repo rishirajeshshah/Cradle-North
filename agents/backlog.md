@@ -2,7 +2,7 @@
 
 Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time.
 
-- [x] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`. (PR pending, 2026-12-10)
+- [x] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`. (#12)
 - [ ] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed.
 - [ ] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share.
 - [ ] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements.
