@@ -23,6 +23,7 @@
 <div class="card">
   <label>City, postal code or centre name<input id="q" type="search" placeholder="e.g. Etobicoke, M9W or Little Sprouts" autocomplete="off"></label>
   <label>Type<select id="type"><option value="">All types</option></select></label>
+  <label>Program<select id="opt"><option value="">Any program</option><option value="full day">Full day (6 hours or more)</option><option value="half day">Half day (under 6 hours)</option><option value="before school">Before school</option><option value="after school">After school</option><option value="extended hours">Extended hours (over 12 hours)</option><option value="flexible hours">Flexible hours (shifts, evenings)</option><option value="weekend">Weekend</option><option value="overnight">Overnight</option></select></label>
   <p class="small" id="status">Loading the list…</p>
 </div>
 <ul class="list" id="results" aria-live="polite"></ul>
@@ -47,15 +48,16 @@ fetch(new URL("data/childcare.json", root)).then(r => { if (!r.ok) throw 0; retu
   CN.remember(["q"]); run();
 }).catch(() => { document.getElementById("status").textContent = "The list is being prepared. It is refreshed automatically each month, so please check back soon."; });
 function run(){
-  const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value;
+  const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value, o = document.getElementById("opt").value;
   const out = document.getElementById("results");
   if (q.length < 2){ out.innerHTML = ""; return; }
   const words = q.split(/\s+/);
-  const hits = rows.filter(r => (!t || r.type === t) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
-  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. Try a shorter search, like the first part of a postal code.</span></li>';
+  const hits = rows.filter(r => (!t || r.type === t) && (!o || String(r.option || "").toLowerCase().includes(o)) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
+  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. ' + (o ? 'Try "Any program", or a shorter search.' : 'Try a shorter search, like the first part of a postal code.') + '</span></li>';
 }
 document.getElementById("q").addEventListener("input", run);
 document.getElementById("type").addEventListener("change", run);
+document.getElementById("opt").addEventListener("change", run);
 })();
 </script>
 </body>

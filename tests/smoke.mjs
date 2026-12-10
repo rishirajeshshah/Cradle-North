@@ -44,6 +44,11 @@ await p.waitForFunction(() => /licensed locations/.test(document.getElementById(
 const pc = await p.evaluate(() => fetch("../data/childcare.json").then(r => r.json()).then(d => d.rows.find(r => / /.test(r.postal || "")).postal));
 await p.fill("#q", pc.replace(/\s/g, ""));
 if (!(await p.textContent("#results")).includes(pc)) fail("Finder: no result for postal code " + pc + " typed without a space");
+// Finder: the program filter (added 2026-12-10) keeps only centres offering that option, e.g. "Half day" for Toronto
+await p.fill("#q", "toronto"); await p.selectOption("#opt", "half day");
+const optRows = await p.$$eval("#results li", li => li.map(e => e.textContent));
+if (!optRows.length || optRows.some(t => !/half day/i.test(t))) fail("Finder: program filter showed a centre without half day: " + (optRows.find(t => !/half day/i.test(t)) || "no results"));
+await p.selectOption("#opt", "");
 // Tracker: log a diaper and a bottle
 await p.goto(BASE + "tracker/");
 if (await p.isVisible("#sSave")) await p.click("#sSave");

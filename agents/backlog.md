@@ -2,7 +2,7 @@
 
 Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time.
 
-- [ ] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`.
+- [x] Child care finder: filter by program option (full day, half day, before and after school) using the `option` field already in `data/childcare.json`. (PR pending, 2026-12-10)
 - [ ] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed.
 - [ ] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share.
 - [ ] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements.
@@ -11,3 +11,4 @@ Top item first. The feature agent takes the first `[ ]` item it can finish in a 
 - [ ] New guide: "After your baby is born in Ontario: the paperwork". Covers birth registration, SIN, CCB, OHIP and EI, in order, each linking to the official page.
 - [ ] Daycare cost calculator: add the Ontario Child Care Tax Credit (CARE) estimate, from official figures.
 - [ ] Tracker: support twins, with a baby switcher and a separate log for each baby.
+- [ ] Child care finder: show each centre's program option in plain words ("Full day, half day, before and after school") instead of the raw open-data text ("Full Day(6 hours or more in a day)"). Parent problem: the raw text is long and hard to scan on a phone.
