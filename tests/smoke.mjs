@@ -49,6 +49,16 @@ await p.fill("#q", "toronto"); await p.selectOption("#opt", "half day");
 const optRows = await p.$$eval("#results li", li => li.map(e => e.textContent));
 if (!optRows.length || optRows.some(t => !/half day/i.test(t))) fail("Finder: program filter showed a centre without half day: " + (optRows.find(t => !/half day/i.test(t)) || "no results"));
 await p.selectOption("#opt", "");
+// Finder: a full postal code with no exact match lists the centres in the same postal area (first three characters), exact matches first
+{
+  const fsa = pc.slice(0, 3), fake = fsa + " 0Z0";
+  await p.fill("#q", fake.toLowerCase());
+  const first = await p.textContent("#results li:nth-child(2)");
+  if (!(await p.textContent("#results li.note") || "").includes("postal area " + fsa)) fail("Finder: no postal area note for " + fake);
+  if (!first || !first.includes(fsa)) fail("Finder: first result for " + fake + " is not in " + fsa + ": " + first);
+  await p.fill("#q", pc);
+  if (!(await p.textContent("#results li:nth-child(2)")).includes(pc)) fail("Finder: exact postal code " + pc + " should be listed first");
+}
 // Tracker: log a diaper and a bottle
 await p.goto(BASE + "tracker/");
 if (await p.isVisible("#sSave")) await p.click("#sSave");

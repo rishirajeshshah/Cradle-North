@@ -218,6 +218,7 @@ page('child-care-finder/','Ontario licensed child care finder','Search every lic
 <p class="lead">Search every licensed child care centre in Ontario. The list comes from the province's open data and is refreshed every month.</p>
 <div class="card">
   <label>City, postal code or centre name<input id="q" type="search" placeholder="e.g. Etobicoke, M9W or Little Sprouts" autocomplete="off"></label>
+  <p class="small" style="margin-top:-8px">Type your postal code to see every licensed location in your postal area, with the most similar codes first.</p>
   <label>Type<select id="type"><option value="">All types</option></select></label>
   <label>Program<select id="opt"><option value="">Any program</option><option value="full day">Full day (6 hours or more)</option><option value="half day">Half day (under 6 hours)</option><option value="before school">Before school</option><option value="after school">After school</option><option value="extended hours">Extended hours (over 12 hours)</option><option value="flexible hours">Flexible hours (shifts, evenings)</option><option value="weekend">Weekend</option><option value="overnight">Overnight</option></select></label>
   <p class="small" id="status">Loading the list…</p>
@@ -242,9 +243,24 @@ function run(){
   const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value, o = document.getElementById("opt").value;
   const out = document.getElementById("results");
   if (q.length < 2){ out.innerHTML = ""; return; }
+  const keep = r => (!t || r.type === t) && (!o || String(r.option || "").toLowerCase().includes(o));
+  const item = r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>';
+  // A postal code or its first three characters (the area, e.g. "M9W") lists every centre in that area,
+  // closest-looking codes first. No location permission is needed.
+  const pc = q.replace(/\\s/g, "").toUpperCase();
+  if (/^[A-Z]\\d[A-Z](\\d([A-Z]\\d?)?)?$/.test(pc)){
+    const fsa = pc.slice(0, 3), pcOf = r => String(r.postal || "").replace(/\\s/g, "").toUpperCase();
+    const same = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+    let area = rows.filter(r => keep(r) && pcOf(r).slice(0, 3) === fsa), note = "", wide = false;
+    if (!area.length){ area = rows.filter(r => keep(r) && pcOf(r).slice(0, 2) === fsa.slice(0, 2)); wide = true; }
+    area.sort((a, b) => same(pcOf(b), pc) - same(pcOf(a), pc) || pcOf(a).localeCompare(pcOf(b)) || a.name.localeCompare(b.name));
+    if (wide) note = area.length ? "No licensed locations in postal area " + fsa + ". Showing areas that start with " + fsa.slice(0, 2) + ", which may not be close by." : "";
+    else note = area.length.toLocaleString() + (area.length === 1 ? " licensed location" : " licensed locations") + " in postal area " + fsa + (pc.length > 3 ? ", most similar postal codes first" : "") + (area.length > 60 ? ". Showing the first 60." : ".");
+    if (area.length){ out.innerHTML = '<li class="note"><span>' + esc(note) + '</span></li>' + area.slice(0, 60).map(item).join(""); return; }
+  }
   const words = q.split(/\\s+/);
-  const hits = rows.filter(r => (!t || r.type === t) && (!o || String(r.option || "").toLowerCase().includes(o)) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
-  out.innerHTML = hits.length ? hits.map(r => '<li><b>' + esc(r.name) + '</b><span>' + esc([r.address, r.city, r.postal].filter(Boolean).join(", ")) + '</span><br><span>' + esc([r.type, r.option, r.language].filter(Boolean).join(" · ")) + '</span></li>').join("") : '<li><span>No matches. ' + (o ? 'Try "Any program", or a shorter search.' : 'Try a shorter search, like the first part of a postal code.') + '</span></li>';
+  const hits = rows.filter(r => keep(r) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
+  out.innerHTML = hits.length ? hits.map(item).join("") : '<li><span>No matches. ' + (o ? 'Try "Any program", or a shorter search.' : 'Try a shorter search, like the first part of a postal code.') + '</span></li>';
 }
 document.getElementById("q").addEventListener("input", run);
 document.getElementById("type").addEventListener("change", run);
