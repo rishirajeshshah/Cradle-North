@@ -686,7 +686,9 @@ function openEdit(id){
 function download(name, text, type){
   try { const blob = new Blob([text], { type }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500); return true; } catch(e){ return false; }
 }
-const stamp = () => new Date().toISOString().slice(0,10);
+// Local date and time, so an evening export is not dated tomorrow and times match the phone (they were UTC before 2026-12-11).
+const stamp = () => toInput(Date.now()).slice(0,10);
+const localTime = ms => toInput(ms).replace("T", " ");
 function openSettings(first){
   openSheet('<h3>' + (first ? "Welcome to the tracker" : "Settings") + '</h3>' +
     (first ? '<p class="sub" style="margin:-6px 0 16px">Both are optional. They stay on this phone and are never sent anywhere.</p>' : '') +
@@ -709,7 +711,7 @@ function openSettings(first){
     S.entries.slice().sort((a,b) => a.t - b.t).forEach(e => {
       const detail = e.type === "diaper" ? e.kind : e.type === "feed" ? methodOf(e) + (e.side ? " " + e.side : "") : "";
       const ml = e.type === "pump" ? pumpMl(e) : (mlOf(e) || "");
-      rows.push([e.type, detail, new Date(e.t).toISOString(), e.end ? new Date(e.end).toISOString() : "", e.end ? Math.round((e.end - e.t - pausedOf(e))/60000) : "", ml, e.type === "feed" && mlOf(e) ? milkOf(e) : ""]);
+      rows.push([e.type, detail, localTime(e.t), e.end ? localTime(e.end) : "", e.end ? Math.round((e.end - e.t - pausedOf(e))/60000) : "", ml, e.type === "feed" && mlOf(e) ? milkOf(e) : ""]);
     });
     toast(download("cradle-north-" + stamp() + ".csv", rows.map(r => r.join(",")).join("\n"), "text/csv") ? "CSV saved" : "Couldn’t save the file here");
   };

@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "about/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "about/", "after-birth/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
@@ -71,6 +71,12 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await q.reload(); await q.waitForTimeout(300);
   const today = (await q.textContent("#totals")) || "";
   if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
+  // Bug fixed 2026-12-11: the CSV export used UTC, so at 8:30 pm in Toronto the file was dated tomorrow and an 11 pm sleep showed as 04:00.
+  await q.click("#setBtn"); await q.waitForSelector("#sCsv");
+  const [dl] = await Promise.all([q.waitForEvent("download"), q.click("#sCsv")]);
+  if (dl.suggestedFilename() !== "cradle-north-2026-11-30.csv") fail("Tracker: CSV file should be dated 2026-11-30, got " + dl.suggestedFilename());
+  const csv = await new Promise(async res => { const st = await dl.createReadStream(); let t = ""; st.on("data", c => t += c); st.on("end", () => res(t)); });
+  if (!csv.includes("2026-11-29 23:00")) fail("Tracker: CSV should show the sleep starting 2026-11-29 23:00 local time, got: " + csv.split("\n")[1]);
   await tz.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
