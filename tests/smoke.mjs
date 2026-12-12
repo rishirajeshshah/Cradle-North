@@ -86,6 +86,22 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await q.reload(); await q.waitForTimeout(300);
   const today = (await q.textContent("#totals")) || "";
   if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
+  // Doctor visit summary (added 2026-12-12): totals for the last 24 hours, with a sleep across midnight counted only inside the window.
+  await q.evaluate(() => {
+    const h = 3600e3, now = Date.now();
+    localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ settings: { onboarded: true, name: "Sam" }, feed: null, sleep: null, entries: [
+      { id: "f1", type: "feed", method: "breast", t: now - 5 * h, end: now - 5 * h + 20 * 60e3, pausedMs: 0 },
+      { id: "f2", type: "feed", method: "bottle", t: now - 2 * h, bottleMl: 90, bottleKind: "formula" },
+      { id: "f0", type: "feed", method: "bottle", t: now - 30 * h, bottleMl: 60, bottleKind: "formula" },
+      { id: "d1", type: "diaper", kind: "both", t: now - 4 * h }, { id: "d2", type: "diaper", kind: "pee", t: now - h },
+      { id: "s2", type: "sleep", t: now - 25 * h, end: now - 22 * h } ] }));
+  });
+  await q.reload(); await q.click("#visitBtn");
+  const v = await q.inputValue("#vText");
+  for (const want of ["Sam", "Feeds: 2", "Breastfeeds: 1, 20 min", "Bottles: 1, 90 ml formula", "average 14 h, longest 25 h", "Wet diapers: 2", "Poopy diapers: 1", "Sleep logged: 2 h"]) if (!v.includes(want)) fail("Tracker visit summary (24 h) is missing \"" + want + "\": " + v);
+  await q.click('#vSeg [data-d="7"]');
+  const v7 = await q.inputValue("#vText");
+  if (!v7.includes("Feeds: 3") || !v7.includes("By day:") || (v7.match(/^  \w{3}, /gm) || []).length !== 7) fail("Tracker visit summary (7 days) is wrong: " + v7);
   await tz.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.

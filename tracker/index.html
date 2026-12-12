@@ -126,6 +126,7 @@ h2{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--muted)}
 .chips button{min-height:44px;padding:0 14px;border-radius:999px;background:var(--bg);font-weight:700;border:2px solid transparent}
 .chips button[aria-pressed="true"]{border-color:var(--feed);color:var(--feed)}
 label.f{display:block;font-weight:700;font-size:15px;color:var(--muted);margin:0 0 12px}
+label.f textarea{display:block;width:100%;margin-top:6px;min-height:220px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;line-height:1.4;resize:vertical}
 label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:18px}
 .actions{display:grid;gap:10px;margin-top:6px}
 .primary{min-height:58px;border-radius:16px;background:var(--feed);color:var(--on-feed);font-weight:800;font-size:19px}
@@ -186,6 +187,7 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
     <ul class="log" id="log"></ul>
     <button class="more" id="more" hidden>Show older entries</button>
     <button class="addmissed" id="addMissed">+ Add a missed entry</button>
+    <button class="more" id="visitBtn">📋 Summary for a doctor visit</button>
   </section>
 
   <p class="note">Free, no ads, no account. Everything stays on this phone. Daily targets are typical newborn guidelines, not medical advice. If you are worried, call your doctor, midwife or Health811 (dial 811 in Ontario). <a href="../">More free tools at Cradle North</a></p>
@@ -733,9 +735,63 @@ function openSettings(first){
   $("sClear").onclick = () => confirmSheet("Delete all entries?", "This removes every entry on this phone. Save a backup first if you might want them later.", "Delete all", "Keep them", () => { S.entries = []; S.feed = null; S.sleep = null; save(); renderAll(); toast("All entries deleted"); });
 }
 
+// ---------- doctor visit summary ----------
+// Plain-text totals for the last 24 hours or 7 days, to copy or share at an appointment. Counts only, no judgements.
+function visitText(days){
+  // 24 hours rolls back from now; 7 days means today and the 6 days before it, so the daily lines add up to the totals.
+  const to = Date.now(), from = days === 1 ? to - 864e5 : addDays(startOfDay(new Date(to)), 1 - days).getTime();
+  const l = S.entries.filter(x => x.t >= from && x.t < to);
+  const fmtDay = ms => new Date(ms).toLocaleDateString([], { weekday:"short", month:"short", day:"numeric" });
+  const when = ms => fmtDay(ms) + ", " + fmtTime(ms);
+  const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+  const feeds = l.filter(x => x.type === "feed");
+  const breast = feeds.filter(x => methodOf(x) !== "bottle"), bottles = feeds.filter(x => methodOf(x) !== "breast");
+  const formula = sum(bottles.filter(x => milkOf(x) === "formula"), mlOf), bmilk = sum(bottles.filter(x => milkOf(x) === "breastmilk"), mlOf);
+  const wet = l.filter(x => x.type === "diaper" && x.kind !== "poop").length, dirty = l.filter(x => x.type === "diaper" && x.kind !== "pee").length;
+  const sleepMs = sleepIn(from, to), pumped = sum(l.filter(x => x.type === "pump"), pumpMl);
+  const per = n => days > 1 ? " (about " + (Math.round(n / days * 10) / 10) + " a day)" : "";
+  const name = (S.settings.name || "").trim() || "Baby", b = birth();
+  const out = [name + (b ? " · born " + b.toLocaleDateString([], { month:"short", day:"numeric", year:"numeric" }) + " · day " + dayOfLife(new Date(to)) + " of life" : "")];
+  out.push((days === 1 ? "Last 24 hours" : "Last " + days + " days") + ": " + when(from) + " to " + when(to), "");
+  out.push("Feeds: " + feeds.length + per(feeds.length));
+  if (breast.length) out.push("  Breastfeeds: " + breast.length + ", " + fmtDur(sum(breast, feedDur)) + " in total");
+  if (bottles.length) out.push("  Bottles: " + bottles.length + ", " + (formula && bmilk ? (formula + bmilk) + " ml (" + formula + " ml formula, " + bmilk + " ml breast milk)" : formula ? formula + " ml formula" : bmilk + " ml breast milk"));
+  const g = gapStats(feedGaps(), from, to);
+  if (g) out.push("  Time between feed starts: average " + fmtDur(g.avg) + ", longest " + fmtDur(g.max));
+  out.push("Wet diapers: " + wet + per(wet), "Poopy diapers: " + dirty + per(dirty));
+  out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 ? " (about " + fmtDur(sleepMs / days) + " a day)" : "") : "none"));
+  if (pumped) out.push("Pumped: " + pumped + " ml");
+  if (days > 1){
+    out.push("", "By day:");
+    for (let d = startOfDay(new Date(from)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
+  }
+  if (S.feed && S.feed.start) out.push("", "A feed is in progress (started " + fmtTime(S.feed.start) + ") and is not counted yet.");
+  if (S.sleep && S.sleep.start) out.push("", "A sleep is in progress (started " + fmtTime(S.sleep.start) + ") and is not counted yet.");
+  out.push("", "From the Cradle North tracker, as logged by the parent.");
+  return out.join("\n");
+}
+function openVisit(){
+  let days = 1;
+  openSheet('<h3>Summary for a doctor visit</h3><p class="sub" style="margin:-6px 0 12px">Copy or share these totals with your doctor, midwife or public health nurse. Nothing is sent anywhere unless you share it.</p>' +
+    '<div class="seg" id="vSeg"><button data-d="1" aria-pressed="true">Last 24 hours</button><button data-d="7" aria-pressed="false">Last 7 days</button></div>' +
+    '<label class="f">Summary<textarea id="vText" readonly></textarea></label>' +
+    '<div class="actions"><button class="primary" id="vCopy">Copy</button>' + (navigator.share ? '<button class="secondary" id="vShare">Share</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
+  const fill = () => { $("vText").value = visitText(days); };
+  $("vSeg").querySelectorAll("button").forEach(b => b.onclick = () => { days = Number(b.dataset.d); $("vSeg").querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", String(o === b))); fill(); });
+  fill();
+  $("close").onclick = closeSheet;
+  $("vCopy").onclick = () => {
+    const t = $("vText").value, done = ok => toast(ok ? "Summary copied" : "Select the text and copy it");
+    const old = () => { try { $("vText").select(); done(document.execCommand("copy")); } catch(e){ done(false); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => done(true), old); else old();
+  };
+  if ($("vShare")) $("vShare").onclick = () => navigator.share({ title: "Baby summary", text: $("vText").value }).catch(() => {});
+}
+
 // ---------- wiring ----------
 document.querySelectorAll(".dbtn").forEach(b => b.onclick = () => logDiaper(b.dataset.kind));
 $("addMissed").onclick = openAdd;
+$("visitBtn").onclick = openVisit;
 $("more").onclick = () => { shown += 25; renderLog(); };
 $("setBtn").onclick = () => openSettings(false);
 $("prevDay").onclick = () => { viewDay = addDays(viewDay,-1); renderDay(); };
