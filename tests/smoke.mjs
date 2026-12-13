@@ -102,6 +102,21 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await q.click('#vSeg [data-d="7"]');
   const v7 = await q.inputValue("#vText");
   if (!v7.includes("Feeds: 3") || !v7.includes("By day:") || (v7.match(/^  \w{3}, /gm) || []).length !== 7) fail("Tracker visit summary (7 days) is wrong: " + v7);
+  // Weight log (added 2026-12-13): saves in kg and lb/oz, shows the change since the last entry, refuses future dates, and appears in the visit summary.
+  await q.click("#close"); await q.click("#weightBtn");
+  await q.fill("#wDate", "2026-11-20"); await q.fill("#wKg", "3.4"); await q.click("#wSave");
+  await q.fill("#wDate", "2026-11-27"); await q.fill("#wKg", "3,52"); await q.click("#wSave");
+  let wl = await q.textContent("#wList");
+  if (!wl.includes("3.52 kg") || !wl.includes("+120 g since Nov 20")) fail("Tracker weight log (kg) is wrong: " + wl);
+  await q.fill("#wDate", "2026-12-05"); await q.fill("#wKg", "3.6"); await q.click("#wSave");
+  if (!(await q.textContent("#err")).trim()) fail("Tracker weight log accepted a future date");
+  await q.click('#wSeg [data-u="lb"]');
+  await q.fill("#wDate", "2026-11-30"); await q.fill("#wLb", "8"); await q.fill("#wOz", "0"); await q.click("#wSave");
+  wl = await q.textContent("#wList");
+  if (!wl.includes("8 lb 0 oz") || !wl.includes("7 lb 12.2 oz") || !wl.includes("+3.8 oz since Nov 27")) fail("Tracker weight log (lb) is wrong: " + wl);
+  await q.click("#close"); await q.click("#visitBtn");
+  const vw = await q.inputValue("#vText");
+  if (!vw.includes("Last weight logged: 8 lb 0 oz on Nov 30, 2026 (+3.8 oz since Nov 27, 2026)")) fail("Tracker visit summary is missing the last weight: " + vw);
   await tz.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.

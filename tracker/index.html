@@ -133,6 +133,11 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
 .secondary{min-height:52px;border-radius:16px;background:var(--bg);font-weight:800}
 .danger{min-height:52px;border-radius:16px;color:var(--alert);font-weight:800;background:var(--bg)}
 .ghost{min-height:48px;color:var(--muted);font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wlist{list-style:none;padding:0;margin:14px 0 0}
+.wlist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.wlist .what{flex:1;min-width:0} .wlist b{display:block;font-size:17px} .wlist small{color:var(--muted);font-size:14px}
+.wlist button{min-height:44px;padding:0 12px;border-radius:10px;color:var(--muted);font-weight:700;background:var(--bg)}
 .err{color:var(--alert);font-weight:700;font-size:15px;margin:0 0 10px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 12px 12px 18px;display:none;align-items:center;gap:14px;font-weight:700;z-index:30;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.show{display:flex}
@@ -188,6 +193,7 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
     <button class="more" id="more" hidden>Show older entries</button>
     <button class="addmissed" id="addMissed">+ Add a missed entry</button>
     <button class="more" id="visitBtn">📋 Summary for a doctor visit</button>
+    <button class="more" id="weightBtn">⚖️ Weight log</button>
   </section>
 
   <p class="note">Free, no ads, no account. Everything stays on this phone. Daily targets are typical newborn guidelines, not medical advice. If you are worried, call your doctor, midwife or Health811 (dial 811 in Ontario). <a href="../">More free tools at Cradle North</a></p>
@@ -725,6 +731,7 @@ function openSettings(first){
         const d = JSON.parse(r.result); if (!d || !Array.isArray(d.entries)) throw 0;
         const ids = new Set(S.entries.map(e => e.id)); let n = 0;
         d.entries.forEach(e => { if (e && e.id && !ids.has(e.id) && typeof e.t === "number" && ["diaper","feed","sleep","pump"].includes(e.type)) { S.entries.push(e); n++; } });
+        if (Array.isArray(d.weights)){ const wids = new Set((S.weights || []).map(w => w.id)); d.weights.forEach(w => { if (w && w.id && !wids.has(w.id) && w.g > 0 && /^\d{4}-\d{2}-\d{2}$/.test(w.date)){ S.weights = (S.weights || []).concat(w); n++; } }); }
         if (d.settings && !S.settings.birth && d.settings.birth) S.settings.birth = d.settings.birth;
         if (d.settings && !S.settings.name && d.settings.name) S.settings.name = d.settings.name;
         save(); closeSheet(); renderAll(); toast(n + " entries restored");
@@ -732,7 +739,57 @@ function openSettings(first){
     };
     r.readAsText(f);
   };
-  $("sClear").onclick = () => confirmSheet("Delete all entries?", "This removes every entry on this phone. Save a backup first if you might want them later.", "Delete all", "Keep them", () => { S.entries = []; S.feed = null; S.sleep = null; save(); renderAll(); toast("All entries deleted"); });
+  $("sClear").onclick = () => confirmSheet("Delete all entries?", "This removes every entry on this phone, including weights. Save a backup first if you might want them later.", "Delete all", "Keep them", () => { S.entries = []; S.weights = []; S.feed = null; S.sleep = null; save(); renderAll(); toast("All entries deleted"); });
+}
+
+// ---------- weight log ----------
+// Weights are stored in grams with a date; shown in kg or lb and oz. A list and the change since the last entry only: no percentiles or judgements.
+const G_PER_LB = 453.59237, G_PER_OZ = G_PER_LB / 16;
+const weightsOf = () => (S.weights || []).filter(w => w && w.g > 0 && /^\d{4}-\d{2}-\d{2}$/.test(w.date)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at);
+const wUnit = () => S.settings.wUnit === "lb" ? "lb" : "kg";
+function fmtWeight(g, unit){
+  if (unit === "lb"){ let lb = Math.floor(g / G_PER_LB), oz = Math.round((g - lb * G_PER_LB) / G_PER_OZ * 10) / 10; if (oz >= 16){ lb++; oz = 0; } return lb + " lb " + oz + " oz"; }
+  return (Math.round(g) / 1000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + " kg";
+}
+function fmtChange(dg, unit){
+  if (Math.round(dg) === 0) return "no change";
+  const sign = dg > 0 ? "+" : "−", a = Math.abs(dg);
+  return sign + (unit === "lb" ? (Math.round(a / G_PER_OZ * 10) / 10) + " oz" : Math.round(a) + " g");
+}
+const fmtDate = s => { const p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]).toLocaleDateString([], { month:"short", day:"numeric", year:"numeric" }); };
+function weightLines(unit){
+  const w = weightsOf();
+  return w.map((x, i) => ({ x, change: i ? fmtChange(x.g - w[i-1].g, unit) + " since " + fmtDate(w[i-1].date) : "first entry" })).reverse();
+}
+function openWeight(){
+  let unit = wUnit();
+  const opener = document.activeElement, today = toInput(Date.now()).slice(0,10);
+  const fields = () => unit === "kg"
+    ? '<label class="f">Weight (kg)<input id="wKg" inputmode="decimal" placeholder="3.45"></label>'
+    : '<div class="row2"><label class="f">Pounds<input id="wLb" inputmode="numeric" placeholder="7"></label><label class="f">Ounces<input id="wOz" inputmode="decimal" placeholder="10"></label></div>';
+  const draw = () => {
+    openSheet('<h3>Weight log</h3><p class="sub" style="margin:-6px 0 12px">Write down weights from your doctor, midwife or clinic visits. Stays on this phone.</p>' +
+      '<div class="seg" id="wSeg" role="group" aria-label="Unit"><button data-u="kg" aria-pressed="' + (unit === "kg") + '">kg</button><button data-u="lb" aria-pressed="' + (unit === "lb") + '">lb and oz</button></div>' +
+      '<label class="f">Date<input type="date" id="wDate" value="' + today + '" max="' + today + '"></label>' + fields() +
+      '<p class="err" id="err"></p><div class="actions"><button class="primary" id="wSave">Save weight</button><button class="ghost" id="close">Close</button></div>' +
+      '<ul class="wlist" id="wList" aria-label="Weights logged">' + (weightLines(unit).map(r => '<li><span class="what"><b>' + esc(fmtWeight(r.x.g, unit)) + '</b><small>' + esc(fmtDate(r.x.date) + " · " + r.change) + '</small></span><button data-w="' + esc(r.x.id) + '" aria-label="Delete the weight from ' + esc(fmtDate(r.x.date)) + '">Delete</button></li>').join("") || '<li><p class="empty" style="width:100%">No weights yet.</p></li>') + '</ul>');
+    lastFocus = opener;
+    $("wSeg").querySelectorAll("button").forEach(b => b.onclick = () => { unit = b.dataset.u; S.settings.wUnit = unit; save(); draw(); });
+    $("close").onclick = closeSheet;
+    $("wSave").onclick = () => {
+      const date = $("wDate").value, n = id => { const v = parseFloat(($(id).value || "").replace(",", ".")); return isFinite(v) && v >= 0 ? v : NaN; };
+      const g = unit === "kg" ? n("wKg") * 1000 : (n("wLb") || 0) * G_PER_LB + (n("wOz") || 0) * G_PER_OZ;
+      if (!date || date > today){ $("err").textContent = "Choose a date that isn’t in the future."; return; }
+      if (!(g >= 500 && g <= 30000)){ $("err").textContent = "Please check the weight. Enter it in " + (unit === "kg" ? "kilograms, like 3.45" : "pounds and ounces, like 7 lb 10 oz") + "."; return; }
+      S.weights = (S.weights || []).concat({ id: uid(), date, g: Math.round(g), at: Date.now() }); save(); draw(); toast("Weight saved");
+    };
+    $("wList").querySelectorAll("button[data-w]").forEach(b => b.onclick = () => {
+      const id = b.dataset.w, gone = (S.weights || []).find(w => w.id === id);
+      S.weights = (S.weights || []).filter(w => w.id !== id); save(); draw();
+      toast("Weight deleted", () => { S.weights = (S.weights || []).concat(gone); save(); if ($("wList")) draw(); hideToast(); }, "Undo");
+    });
+  };
+  draw();
 }
 
 // ---------- doctor visit summary ----------
@@ -761,6 +818,8 @@ function visitText(days){
   out.push("Wet diapers: " + wet + per(wet), "Poopy diapers: " + dirty + per(dirty));
   out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 ? " (about " + fmtDur(sleepMs / days) + " a day)" : "") : "none"));
   if (pumped) out.push("Pumped: " + pumped + " ml");
+  const wl = weightLines(wUnit());
+  if (wl.length) out.push("Last weight logged: " + fmtWeight(wl[0].x.g, wUnit()) + " on " + fmtDate(wl[0].x.date) + (wl.length > 1 ? " (" + wl[0].change + ")" : ""));
   if (days > 1){
     out.push("", "By day:");
     for (let d = startOfDay(new Date(from)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
@@ -792,6 +851,7 @@ function openVisit(){
 document.querySelectorAll(".dbtn").forEach(b => b.onclick = () => logDiaper(b.dataset.kind));
 $("addMissed").onclick = openAdd;
 $("visitBtn").onclick = openVisit;
+$("weightBtn").onclick = openWeight;
 $("more").onclick = () => { shown += 25; renderLog(); };
 $("setBtn").onclick = () => openSettings(false);
 $("prevDay").onclick = () => { viewDay = addDays(viewDay,-1); renderDay(); };
