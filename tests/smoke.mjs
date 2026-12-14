@@ -38,6 +38,11 @@ if ((await p.textContent("#grant")).trim() !== "$500") fail("RESP calculator: ex
 // RESP: grants stop after the year the child turns 17, so an 18-year-old gets $0 (bug fixed 2026-12-07: it showed $500)
 await p.fill("#age", "18");
 if ((await p.textContent("#grant")).trim() !== "$0") fail("RESP calculator: expected $0 grant at age 18, got " + await p.textContent("#grant"));
+// RESP: a negative growth example must stay negative (bug fixed 2026-12-14: "-10" was read as +10%).
+// $100/month at age 17: (1200 + 240 grant) * 0.9 = $1,296
+await p.fill("#m", "100"); await p.fill("#age", "17"); await p.fill("#g", "-10");
+const respVal = (await p.textContent("#facts li:nth-child(3) b")).trim();
+if (respVal !== "$1,296") fail("RESP calculator: expected $1,296 with -10% growth, got " + respVal);
 // Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
 await p.goto(BASE + "child-care-finder/");
 await p.waitForFunction(() => /licensed locations/.test(document.getElementById("status").textContent));
