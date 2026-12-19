@@ -106,6 +106,18 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (await g.isVisible(".cng")) fail("Sign-up form showed again after joining");
   await gc.close();
 }
+// Offline cache: an error page (e.g. a mistyped tracker link) must not replace the saved tracker.
+{
+  const sc = await browser.newContext(); await skipGate(sc);
+  const s = await sc.newPage();
+  await s.goto(BASE + "tracker/");
+  await s.evaluate(async () => { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; });
+  await s.reload(); await s.waitForTimeout(300);
+  await s.goto(BASE + "tracker/no-such-page"); await s.waitForTimeout(500);
+  const shell = await s.evaluate(async () => { const keys = await caches.keys(); for (const k of keys) { const r = await caches.open(k).then(c => c.match("./")); if (r) return r.text(); } return ""; });
+  if (!shell.includes("serviceWorker")) fail("Tracker offline copy was replaced by an error page");
+  await sc.close();
+}
 await browser.close();
 if (failed) { console.error(failed + " check(s) failed"); process.exit(1); }
 console.log("All smoke checks passed");
