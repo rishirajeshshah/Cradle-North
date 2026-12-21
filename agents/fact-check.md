@@ -1,6 +1,6 @@
 # Fact-check agent
 
-Job: make sure every figure in `data/rates.json` matches the official source today.
+Job: make sure every figure in `data/rates.json`, and every schedule or fact in `data/health.json` once it exists, matches the official source today.
 
 Steps:
 1. For each section (`ei`, `ccb`, `cesg`, `daycare`), open its official page (find one on canada.ca or ontario.ca if `source` is empty) and read the current figures.
