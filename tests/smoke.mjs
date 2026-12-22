@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "about/", "after-birth/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "about/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
@@ -74,15 +74,31 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
     localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "s1", type: "sleep", t, end: t + 4 * 3600e3 }], settings: { onboarded: true }, feed: null, sleep: null }));
   });
   await q.reload(); await q.waitForTimeout(300);
-  const today = (await q.textContent("#totals")) || "";
-  if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
   // Bug fixed 2026-12-11: the CSV export used UTC, so at 8:30 pm in Toronto the file was dated tomorrow and an 11 pm sleep showed as 04:00.
   await q.click("#setBtn"); await q.waitForSelector("#sCsv");
   const [dl] = await Promise.all([q.waitForEvent("download"), q.click("#sCsv")]);
   if (dl.suggestedFilename() !== "cradle-north-2026-11-30.csv") fail("Tracker: CSV file should be dated 2026-11-30, got " + dl.suggestedFilename());
   const csv = await new Promise(async res => { const st = await dl.createReadStream(); let t = ""; st.on("data", c => t += c); st.on("end", () => res(t)); });
   if (!csv.includes("2026-11-29 23:00")) fail("Tracker: CSV should show the sleep starting 2026-11-29 23:00 local time, got: " + csv.split("\n")[1]);
+  const today = (await q.textContent("#totals")) || "";
+  if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
   await tz.close();
+}
+// Tracker open twice (two tabs, or a tab and the home screen app). Bug fixed 2026-12-22: the older copy never re-read
+// the saved entries, so the next tap there erased everything logged in the other one.
+{
+  const tc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await tc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(tc);
+  await tc.addInitScript(() => { if (!localStorage.getItem("cradlenorth.tracker.v2")) localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [], settings: { onboarded: true }, feed: null, sleep: null })); });
+  const a = await tc.newPage(); await a.goto(BASE + "tracker/");
+  const b = await tc.newPage(); await b.goto(BASE + "tracker/");
+  await b.click(".dbtn.d-pee"); await b.click("#startSleep");
+  await a.waitForSelector("#stopSleep", { timeout: 3000 }).catch(() => fail("Tracker: a second open copy did not show the sleep timer"));
+  await a.click(".dbtn.d-poop");
+  const d = await a.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")));
+  if (d.entries.length !== 2 || !d.sleep) fail("Tracker: logging in a second open copy erased entries (" + d.entries.length + " of 2 kept, sleep timer " + (d.sleep ? "kept" : "lost") + ")");
+  await tc.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {

@@ -236,8 +236,11 @@ function load(){
   return d;
 }
 let S = load();
-function save(){ mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+let unsaved = false; // true when the phone refused the last save (storage full or blocked), so memory is newer than storage
+function save(){ mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); unsaved = false; } catch(e){ unsaved = true; } }
 save();
+// Pick up entries logged in another open copy (a second tab or the home screen app), so this one never overwrites them.
+function refresh(){ if (!unsaved) S = load(); if (!$("scrim").classList.contains("open")) renderAll(); }
 const entries = () => S.entries.slice().sort((a,b) => b.t - a.t);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
@@ -585,7 +588,8 @@ function openTopup(id){
   const x = S.entries.find(e => e.id === id); if (!x) return;
   amountSheet({ title:"Bottle after breastfeed", kind:"bottle", milk:true, timeLabel:"Bottle given at", onSave:(ml, milk, t) => {
     const chk = checkBottleAt(t, x.t, x.end || x.t); if (chk){ $("err").textContent = chk; return false; }
-    Object.assign(x, { method:"hybrid", bottleMl: ml, bottleKind: milk, bottleAt: t }); save(); renderAll();
+    const cur = S.entries.find(e => e.id === id); if (!cur) return; // look it up again: the entries may have been re-read since the sheet opened
+    Object.assign(cur, { method:"hybrid", bottleMl: ml, bottleKind: milk, bottleAt: t }); save(); renderAll();
     toast("Added " + ml + " ml " + MILK[milk] + " to the feed");
   } });
 }
@@ -754,7 +758,8 @@ setInterval(() => {
   if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
   renderAll();
 }, 30000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("scrim").classList.contains("open")) renderAll(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("storage", e => { if (e.key === KEY) refresh(); });
 renderAll();
 if (!S.settings.onboarded && !S.entries.length) openSettings(true);
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch(e){} }
