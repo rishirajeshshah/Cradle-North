@@ -100,6 +100,23 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (d.entries.length !== 2 || !d.sleep) fail("Tracker: logging in a second open copy erased entries (" + d.entries.length + " of 2 kept, sleep timer " + (d.sleep ? "kept" : "lost") + ")");
   await tc.close();
 }
+// Tracker keyboard focus. Bug fixed 2026-12-23: the 30-second redraw, Pause, and closing a form all dropped focus to the top of the page.
+{
+  const fc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await fc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(fc);
+  const f = await fc.newPage(); await f.clock.install();
+  await f.addInitScript(() => localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "d1", type: "diaper", kind: "pee", t: Date.now() - 60000 }], settings: { onboarded: true }, feed: null, sleep: null })));
+  await f.goto(BASE + "tracker/");
+  const at = () => f.evaluate(() => document.activeElement.id || document.activeElement.dataset.id || document.activeElement.tagName);
+  const expect = async (want, when) => { const got = await at(); if (got !== want) fail("Tracker: focus should be on " + want + " after " + when + ", got " + got); };
+  await f.focus("#startSleep"); await f.clock.runFor(31000); await expect("startSleep", "the 30-second redraw");
+  await f.focus('#log [data-id="d1"]'); await f.clock.runFor(31000); await expect("d1", "the 30-second redraw");
+  await f.focus("#addMissed"); await f.keyboard.press("Enter"); await f.click('#seg [data-v="poop"]'); await f.keyboard.press("Escape"); await expect("addMissed", "switching type and closing the form");
+  await f.focus("#bottleBtn"); await f.keyboard.press("Enter"); await f.fill("#fMl", "60"); await f.click("#save"); await expect("bottleBtn", "saving a bottle");
+  await f.click("#startFeed"); await f.click("#go"); await f.focus("#pauseFeed"); await f.keyboard.press("Enter"); await expect("pauseFeed", "pausing a feed");
+  await fc.close();
+}
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
   const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });

@@ -317,7 +317,8 @@ function feedSubText(){
   const p = pausedOf(f);
   return "Feeding since " + esc(fmtTime(f.start)) + sd + (p >= 60000 ? " · paused " + esc(fmtDur(p)) + " total" : "");
 }
-function renderFeed(){
+function renderFeed(){ keepFocus(drawFeed); }
+function drawFeed(){
   const body = $("feedBody"), f = S.feed;
   if (f && f.start){
     const paused = !!f.pausedAt;
@@ -467,7 +468,14 @@ function renderLog(){
   $("more").hidden = all.length <= shown;
   ul.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => openEdit(b.dataset.id));
 }
-function renderAll(){ renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }
+function renderAll(){ keepFocus(() => { renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }); }
+// Redrawing replaces buttons, which would drop keyboard and screen reader focus to the top of the page.
+// Find the same button again (by id, or by entry for log rows) and put focus back on it.
+function sameButton(el){ return !el || el.isConnected ? el : el.id ? $(el.id) : el.dataset && el.dataset.id ? $("log").querySelector('[data-id="' + CSS.escape(el.dataset.id) + '"]') : null; }
+function keepFocus(draw){
+  const was = document.activeElement; draw();
+  if (was && !was.isConnected){ const el = sameButton(was); if (el) el.focus({ preventScroll:true }); }
+}
 
 // ---------- toast & sheets ----------
 let toastTimer = null;
@@ -479,8 +487,8 @@ function toast(msg, action, label){
 }
 function hideToast(){ $("toast").classList.remove("show"); }
 let lastFocus = null;
-function openSheet(html){ lastFocus = document.activeElement; $("sheet").innerHTML = html; $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
-function closeSheet(){ $("scrim").classList.remove("open"); $("sheet").innerHTML = ""; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch(e){} }
+function openSheet(html){ if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement; $("sheet").innerHTML = html; $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
+function closeSheet(){ $("scrim").classList.remove("open"); $("sheet").innerHTML = ""; const el = sameButton(lastFocus); if (el && el.focus) try { el.focus(); } catch(e){} }
 $("scrim").addEventListener("click", e => { if (e.target === $("scrim")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("scrim").classList.contains("open")) closeSheet(); });
 function confirmSheet(title, text, yes, no, fn){
