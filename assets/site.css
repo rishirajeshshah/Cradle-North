@@ -66,3 +66,4 @@ footer{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);font-size:15px}
 .scroll{overflow-x:auto}
+.list li.note{background:none;padding:2px 4px}

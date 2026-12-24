@@ -44,6 +44,30 @@ await p.waitForFunction(() => /licensed locations/.test(document.getElementById(
 const pc = await p.evaluate(() => fetch("../data/childcare.json").then(r => r.json()).then(d => d.rows.find(r => / /.test(r.postal || "")).postal));
 await p.fill("#q", pc.replace(/\s/g, ""));
 if (!(await p.textContent("#results")).includes(pc)) fail("Finder: no result for postal code " + pc + " typed without a space");
+// Finder: the program filter (added 2026-12-10) keeps only centres offering that option, e.g. "Half day" for Toronto
+await p.fill("#q", "toronto"); await p.selectOption("#opt", "half day");
+const optRows = await p.$$eval("#results li:not(.note)", li => li.map(e => e.textContent));
+if (!optRows.length || optRows.some(t => !/half day/i.test(t))) fail("Finder: program filter showed a centre without half day: " + (optRows.find(t => !/half day/i.test(t)) || "no results"));
+await p.selectOption("#opt", "");
+// Finder: a full postal code with no exact match lists the centres in the same postal area (first three characters), exact matches first
+{
+  const fsa = pc.slice(0, 3), fake = fsa + " 0Z0";
+  await p.fill("#q", fake.toLowerCase());
+  const first = await p.textContent("#results li:nth-child(2)");
+  if (!(await p.textContent("#results li.note") || "").includes("postal area " + fsa)) fail("Finder: no postal area note for " + fake);
+  if (!first || !first.includes(fsa)) fail("Finder: first result for " + fake + " is not in " + fsa + ": " + first);
+  await p.fill("#q", pc);
+  if (!(await p.textContent("#results li:nth-child(2)")).includes(pc)) fail("Finder: exact postal code " + pc + " should be listed first");
+}
+// Finder: punctuation and accents must not hide centres (bug fixed 2026-12-24: "St. Catharines" and "St Catharines" gave different lists), and a cut-off list says so
+{
+  const list = async t => { await p.fill("#q", t); return (await p.textContent("#results")) || ""; };
+  for (const [x, y] of [["St. Catharines", "st catharines"], ["École", "ecole"], ["Children\u2019s", "children's"]]) {
+    const a = await list(x), b = await list(y);
+    if (a !== b || a.includes("No matches")) fail("Finder: \"" + x + "\" and \"" + y + "\" should find the same centres");
+  }
+  if (!/Showing the first 60 of [\d,]+/.test(await list("toronto"))) fail("Finder: a long list does not say it is cut off at 60");
+}
 // Tracker: log a diaper and a bottle
 await p.goto(BASE + "tracker/");
 if (await p.isVisible("#sSave")) await p.click("#sSave");
@@ -71,6 +95,37 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await q.reload(); await q.waitForTimeout(300);
   const today = (await q.textContent("#totals")) || "";
   if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
+  // Doctor visit summary (added 2026-12-12): totals for the last 24 hours, with a sleep across midnight counted only inside the window.
+  await q.evaluate(() => {
+    const h = 3600e3, now = Date.now();
+    localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ settings: { onboarded: true, name: "Sam" }, feed: null, sleep: null, entries: [
+      { id: "f1", type: "feed", method: "breast", t: now - 5 * h, end: now - 5 * h + 20 * 60e3, pausedMs: 0 },
+      { id: "f2", type: "feed", method: "bottle", t: now - 2 * h, bottleMl: 90, bottleKind: "formula" },
+      { id: "f0", type: "feed", method: "bottle", t: now - 30 * h, bottleMl: 60, bottleKind: "formula" },
+      { id: "d1", type: "diaper", kind: "both", t: now - 4 * h }, { id: "d2", type: "diaper", kind: "pee", t: now - h },
+      { id: "s2", type: "sleep", t: now - 25 * h, end: now - 22 * h } ] }));
+  });
+  await q.reload(); await q.click("#visitBtn");
+  const v = await q.inputValue("#vText");
+  for (const want of ["Sam", "Feeds: 2", "Breastfeeds: 1, 20 min", "Bottles: 1, 90 ml formula", "average 14 h, longest 25 h", "Wet diapers: 2", "Poopy diapers: 1", "Sleep logged: 2 h"]) if (!v.includes(want)) fail("Tracker visit summary (24 h) is missing \"" + want + "\": " + v);
+  await q.click('#vSeg [data-d="7"]');
+  const v7 = await q.inputValue("#vText");
+  if (!v7.includes("Feeds: 3") || !v7.includes("By day:") || (v7.match(/^  \w{3}, /gm) || []).length !== 7) fail("Tracker visit summary (7 days) is wrong: " + v7);
+  // Weight log (added 2026-12-13): saves in kg and lb/oz, shows the change since the last entry, refuses future dates, and appears in the visit summary.
+  await q.click("#close"); await q.click("#weightBtn");
+  await q.fill("#wDate", "2026-11-20"); await q.fill("#wKg", "3.4"); await q.click("#wSave");
+  await q.fill("#wDate", "2026-11-27"); await q.fill("#wKg", "3,52"); await q.click("#wSave");
+  let wl = await q.textContent("#wList");
+  if (!wl.includes("3.52 kg") || !wl.includes("+120 g since Nov 20")) fail("Tracker weight log (kg) is wrong: " + wl);
+  await q.fill("#wDate", "2026-12-05"); await q.fill("#wKg", "3.6"); await q.click("#wSave");
+  if (!(await q.textContent("#err")).trim()) fail("Tracker weight log accepted a future date");
+  await q.click('#wSeg [data-u="lb"]');
+  await q.fill("#wDate", "2026-11-30"); await q.fill("#wLb", "8"); await q.fill("#wOz", "0"); await q.click("#wSave");
+  wl = await q.textContent("#wList");
+  if (!wl.includes("8 lb 0 oz") || !wl.includes("7 lb 12.2 oz") || !wl.includes("+3.8 oz since Nov 27")) fail("Tracker weight log (lb) is wrong: " + wl);
+  await q.click("#close"); await q.click("#visitBtn");
+  const vw = await q.inputValue("#vText");
+  if (!vw.includes("Last weight logged: 8 lb 0 oz on Nov 30, 2026 (+3.8 oz since Nov 27, 2026)")) fail("Tracker visit summary is missing the last weight: " + vw);
   await tz.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
