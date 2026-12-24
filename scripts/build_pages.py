@@ -232,15 +232,18 @@ page('child-care-finder/','Ontario licensed child care finder','Search every lic
 const root = document.querySelector('link[rel="cn-root"]').href;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let rows = [];
+// Compare plain letters only, so "St. Catharines" finds "St Catharines", "ecole" finds "École", and curly apostrophes from phone keyboards match.
+const plain = s => String(s == null ? "" : s).normalize("NFD").replace(/[\\u0300-\\u036f'\u2018\u2019`]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 fetch(new URL("data/childcare.json", root)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
   rows = d.rows || [];
+  rows.forEach(r => { r.find = plain([r.name, r.address, r.city, r.postal].join(" ")) + " " + String(r.postal || "").replace(/\\s/g, "").toLowerCase(); });
   const types = [...new Set(rows.map(r => r.type).filter(Boolean))].sort();
   document.getElementById("type").innerHTML += types.map(t => '<option>' + esc(t) + '</option>').join("");
   document.getElementById("status").textContent = rows.length.toLocaleString() + " licensed locations · list from " + d.period + " · updated " + d.updated;
   CN.remember(["q"]); run();
 }).catch(() => { document.getElementById("status").textContent = "The list is being prepared. It is refreshed automatically each month, so please check back soon."; });
 function run(){
-  const q = document.getElementById("q").value.trim().toLowerCase(), t = document.getElementById("type").value, o = document.getElementById("opt").value;
+  const q = plain(document.getElementById("q").value), t = document.getElementById("type").value, o = document.getElementById("opt").value;
   const out = document.getElementById("results");
   if (q.length < 2){ out.innerHTML = ""; return; }
   const keep = r => (!t || r.type === t) && (!o || String(r.option || "").toLowerCase().includes(o));
@@ -258,9 +261,10 @@ function run(){
     else note = area.length.toLocaleString() + (area.length === 1 ? " licensed location" : " licensed locations") + " in postal area " + fsa + (pc.length > 3 ? ", most similar postal codes first" : "") + (area.length > 60 ? ". Showing the first 60." : ".");
     if (area.length){ out.innerHTML = '<li class="note"><span>' + esc(note) + '</span></li>' + area.slice(0, 60).map(item).join(""); return; }
   }
-  const words = q.split(/\\s+/);
-  const hits = rows.filter(r => keep(r) && words.every(w => (r.name + " " + r.address + " " + r.city + " " + r.postal + " " + String(r.postal || "").replace(/\\s/g, "")).toLowerCase().includes(w))).slice(0, 60);
-  out.innerHTML = hits.length ? hits.map(item).join("") : '<li><span>No matches. ' + (o ? 'Try "Any program", or a shorter search.' : 'Try a shorter search, like the first part of a postal code.') + '</span></li>';
+  const words = q.split(" ");
+  const hits = rows.filter(r => keep(r) && words.every(w => r.find.includes(w)));
+  const more = hits.length > 60 ? '<li class="note"><span>Showing the first 60 of ' + hits.length.toLocaleString() + ' licensed locations. Add a street, centre name or postal area to narrow it down.</span></li>' : "";
+  out.innerHTML = hits.length ? more + hits.slice(0, 60).map(item).join("") : '<li><span>No matches. ' + (o ? 'Try "Any program", or a shorter search.' : 'Try a shorter search, like the first part of a postal code.') + '</span></li>';
 }
 document.getElementById("q").addEventListener("input", run);
 document.getElementById("type").addEventListener("change", run);

@@ -46,7 +46,7 @@ await p.fill("#q", pc.replace(/\s/g, ""));
 if (!(await p.textContent("#results")).includes(pc)) fail("Finder: no result for postal code " + pc + " typed without a space");
 // Finder: the program filter (added 2026-12-10) keeps only centres offering that option, e.g. "Half day" for Toronto
 await p.fill("#q", "toronto"); await p.selectOption("#opt", "half day");
-const optRows = await p.$$eval("#results li", li => li.map(e => e.textContent));
+const optRows = await p.$$eval("#results li:not(.note)", li => li.map(e => e.textContent));
 if (!optRows.length || optRows.some(t => !/half day/i.test(t))) fail("Finder: program filter showed a centre without half day: " + (optRows.find(t => !/half day/i.test(t)) || "no results"));
 await p.selectOption("#opt", "");
 // Finder: a full postal code with no exact match lists the centres in the same postal area (first three characters), exact matches first
@@ -58,6 +58,15 @@ await p.selectOption("#opt", "");
   if (!first || !first.includes(fsa)) fail("Finder: first result for " + fake + " is not in " + fsa + ": " + first);
   await p.fill("#q", pc);
   if (!(await p.textContent("#results li:nth-child(2)")).includes(pc)) fail("Finder: exact postal code " + pc + " should be listed first");
+}
+// Finder: punctuation and accents must not hide centres (bug fixed 2026-12-24: "St. Catharines" and "St Catharines" gave different lists), and a cut-off list says so
+{
+  const list = async t => { await p.fill("#q", t); return (await p.textContent("#results")) || ""; };
+  for (const [x, y] of [["St. Catharines", "st catharines"], ["École", "ecole"], ["Children\u2019s", "children's"]]) {
+    const a = await list(x), b = await list(y);
+    if (a !== b || a.includes("No matches")) fail("Finder: \"" + x + "\" and \"" + y + "\" should find the same centres");
+  }
+  if (!/Showing the first 60 of [\d,]+/.test(await list("toronto"))) fail("Finder: a long list does not say it is cut off at 60");
 }
 // Tracker: log a diaper and a bottle
 await p.goto(BASE + "tracker/");
