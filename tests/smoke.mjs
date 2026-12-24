@@ -117,6 +117,22 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await f.click("#startFeed"); await f.click("#go"); await f.focus("#pauseFeed"); await f.keyboard.press("Enter"); await expect("pauseFeed", "pausing a feed");
   await fc.close();
 }
+// Tracker day card. Bug fixed 2026-12-24: opening the phone after midnight still showed yesterday, so the first tap of the day seemed not to count.
+{
+  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" });
+  await nc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(nc);
+  await nc.addInitScript(() => localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [], settings: { onboarded: true }, feed: null, sleep: null })));
+  const m = await nc.newPage(); await m.clock.install({ time: new Date("2026-12-31T23:50:00-05:00") });
+  await m.goto(BASE + "tracker/");
+  await m.clock.pauseAt(new Date("2026-12-31T23:51:00-05:00"));
+  await m.clock.setSystemTime(new Date("2027-01-01T06:30:00-05:00")); // phone asleep: the clock moves on but no timers run
+  await m.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  if ((await m.textContent("#dayTitle")) !== "Today") fail("Tracker: day card should show Today after midnight, got " + await m.textContent("#dayTitle"));
+  await m.click("#prevDay"); await m.click(".dbtn.d-pee");
+  if ((await m.textContent("#dayTitle")) !== "Yesterday") fail("Tracker: logging must not move a day the parent picked, got " + await m.textContent("#dayTitle"));
+  await nc.close();
+}
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
   const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });

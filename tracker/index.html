@@ -304,6 +304,12 @@ function lastAmount(type){
 
 // ---------- rendering ----------
 let viewDay = startOfDay(new Date());
+let lastDay = viewDay.getTime();
+// After midnight, move the day card from yesterday to the new today, unless the parent had picked another day.
+function rollDay(){
+  const now = startOfDay(new Date()).getTime();
+  if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
+}
 function renderHeader(){
   const n = (S.settings.name || "").trim();
   $("babyName").textContent = n || "Baby";
@@ -468,7 +474,7 @@ function renderLog(){
   $("more").hidden = all.length <= shown;
   ul.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => openEdit(b.dataset.id));
 }
-function renderAll(){ keepFocus(() => { renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }); }
+function renderAll(){ rollDay(); keepFocus(() => { renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }); }
 // Redrawing replaces buttons, which would drop keyboard and screen reader focus to the top of the page.
 // Find the same button again (by id, or by entry for log rows) and put focus back on it.
 function sameButton(el){ return !el || el.isConnected ? el : el.id ? $(el.id) : el.dataset && el.dataset.id ? $("log").querySelector('[data-id="' + CSS.escape(el.dataset.id) + '"]') : null; }
@@ -759,13 +765,7 @@ setInterval(() => {
   if (el && S.feed){ el.textContent = clock(liveFeedMs(S.feed, Date.now())); const sub = $("feedSub"); if (sub) sub.innerHTML = feedSubText(); }
   const st = $("sleepTimer"); if (st && S.sleep) st.textContent = clock(Date.now() - S.sleep.start);
 }, 1000);
-let lastDay = startOfDay(new Date()).getTime();
-setInterval(() => {
-  if ($("scrim").classList.contains("open")) return;
-  const now = startOfDay(new Date()).getTime();
-  if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
-  renderAll();
-}, 30000);
+setInterval(() => { if (!$("scrim").classList.contains("open")) renderAll(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 window.addEventListener("storage", e => { if (e.key === KEY) refresh(); });
 renderAll();
