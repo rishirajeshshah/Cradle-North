@@ -133,6 +133,33 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if ((await m.textContent("#dayTitle")) !== "Yesterday") fail("Tracker: logging must not move a day the parent picked, got " + await m.textContent("#dayTitle"));
   await nc.close();
 }
+// Tracker edit form. Bugs fixed 2026-12-25: a feed under a minute long could not be edited at all (the form drops seconds, so start and end looked equal),
+// and changing an old diaper to a sleep suggested waking up "now", days later, which the form then refused.
+{
+  const ec = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" });
+  await ec.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(ec);
+  const old = new Date("2026-12-23T09:00:10-05:00").getTime(), short = new Date("2026-12-25T10:00:05-05:00").getTime();
+  await ec.addInitScript(([old, short]) => { if (!localStorage.getItem("cradlenorth.tracker.v2")) localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "old", type: "diaper", kind: "pee", t: old }, { id: "short", type: "feed", method: "breast", t: short, end: short + 40000 }], settings: { onboarded: true }, feed: null, sleep: null })); }, [old, short]);
+  const e = await ec.newPage(); await e.clock.install({ time: new Date("2026-12-25T10:30:00-05:00") });
+  await e.goto(BASE + "tracker/");
+  const saved = id => e.evaluate(id => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.find(x => x.id === id), id);
+  await e.click('#log [data-id="short"]'); await e.click("#save");
+  if (await e.isVisible("#save")) { fail("Tracker: a feed under a minute could not be saved from the edit form: " + await e.textContent("#err")); await e.keyboard.press("Escape"); }
+  const f = await saved("short");
+  if (f.t !== short || f.end !== short + 40000) fail("Tracker: saving an entry with its times unchanged moved them");
+  await e.click('#log [data-id="old"]'); await e.click('#seg [data-v="sleep"]');
+  if ((await e.inputValue("#fEnd")) !== "2026-12-23T10:00") fail("Tracker: changing an old entry to a sleep should suggest an hour after it started, got " + await e.inputValue("#fEnd"));
+  await e.click('#seg [data-v="pee"]'); await e.fill("#fStart", "2026-12-23T08:15"); await e.click("#save");
+  if ((await saved("old")).t !== new Date("2026-12-23T08:15:00-05:00").getTime()) fail("Tracker: a changed time was not saved");
+  // Deleting an entry that another open copy already deleted: Undo used to save an empty entry, which broke the tracker for good.
+  await e.click('#log [data-id="old"]');
+  await e.evaluate(() => { const k = "cradlenorth.tracker.v2", d = JSON.parse(localStorage.getItem(k)); d.entries = d.entries.filter(x => x.id !== "old"); localStorage.setItem(k, JSON.stringify(d)); window.dispatchEvent(new StorageEvent("storage", { key: k })); });
+  await e.click("#del"); await e.click("#del");
+  if (await e.isVisible("#toastBtn")) await e.click("#toastBtn");
+  if (await e.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.some(x => !x))) fail("Tracker: undoing a delete saved an empty entry");
+  await ec.close();
+}
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
   const gc = await browser.newContext({ viewport: { width: 390, height: 844 } });

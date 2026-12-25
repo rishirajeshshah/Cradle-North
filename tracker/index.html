@@ -622,16 +622,18 @@ const ADD_OPTS = [["feed","🤱 Breast"],["bottle","🍼 Bottle"],["hybrid","Bre
 const RANGE = { feed:["Started","Ended",20,4], hybrid:["Started","Ended",20,4], sleep:["Fell asleep","Woke up",60,12] };
 function timeFields(sel, t, end){
   const r = RANGE[sel];
-  if (r) return '<label class="f">' + r[0] + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label><label class="f">' + r[1] + '<input type="datetime-local" id="fEnd" value="' + toInput(end || t + r[2]*60000) + '"></label>';
+  if (r) return '<label class="f">' + r[0] + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label><label class="f">' + r[1] + '<input type="datetime-local" id="fEnd" value="' + toInput(end || Math.min(t + r[2]*60000, Date.now())) + '"></label>';
   const lab = sel === "bottle" ? "Given at" : sel === "pump" ? "Pumped at" : "Changed at";
   return '<label class="f">' + lab + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label>';
 }
-function readTimes(sel){
-  const t = fromInput($("fStart").value);
+// The time boxes have no seconds. A time the parent didn't change keeps its exact value, so a feed under a minute long can still be saved.
+const timeBox = (id, was) => was && $(id).value === toInput(was) ? was : fromInput($(id).value);
+function readTimes(sel, v){
+  const t = timeBox("fStart", v.t);
   if (t == null) return { err: "Pick a time." };
   if (t > Date.now() + 60000) return { err: "That time is in the future." };
   const r = RANGE[sel]; if (!r) return { t };
-  const end = fromInput($("fEnd").value);
+  const end = timeBox("fEnd", v.end);
   if (end == null) return { err: "Pick an end time." };
   if (end <= t) return { err: "End time must be after the start time." };
   if (end > Date.now() + 60000) return { err: "The end time is in the future." };
@@ -661,14 +663,14 @@ function entrySheet(opts){
   const draw = () => {
     const now = Date.now(), r = RANGE[sel], v = opts.values(sel);
     openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
-      timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r ? now : null)) + extraFields(sel, v) +
+      timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r && !v.t ? now : null)) + extraFields(sel, v) +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="save">' + esc(opts.saveLabel) + '</button>' +
       (opts.onDelete ? '<button class="danger" id="del">Delete entry</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
     if ($("fMl")) wireAmount();
     $("seg").querySelectorAll("button").forEach(b => b.onclick = () => { opts.capture && opts.capture(); sel = b.dataset.v; draw(); });
     $("close").onclick = closeSheet;
     $("save").onclick = () => {
-      const t = readTimes(sel); if (t.err){ $("err").textContent = t.err; return; }
+      const t = readTimes(sel, v); if (t.err){ $("err").textContent = t.err; return; }
       let a = null; if ($("fMl")){ a = readAmount(); if (a.err){ $("err").textContent = a.err; return; } }
       const doc = buildDoc(sel, t, a); if (doc.err){ $("err").textContent = doc.err; return; }
       closeSheet(); opts.onSave(doc);
@@ -697,7 +699,7 @@ function openEdit(id){
       if (doc.type === "feed" && x0.side) doc.side = x0.side;
       S.entries[i] = Object.assign(doc, { id }); save(); renderAll(); toast("Changes saved");
     },
-    onDelete: () => { const old = S.entries.find(e => e.id === id); removeEntry(id); toast("Entry deleted", () => { S.entries.push(old); save(); renderAll(); }); } });
+    onDelete: () => { const old = S.entries.find(e => e.id === id); removeEntry(id); toast("Entry deleted", old && (() => { S.entries.push(old); save(); renderAll(); })); } });
 }
 
 // ---------- settings ----------
