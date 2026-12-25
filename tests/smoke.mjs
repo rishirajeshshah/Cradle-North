@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "about/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "about/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
@@ -38,6 +38,11 @@ if ((await p.textContent("#grant")).trim() !== "$500") fail("RESP calculator: ex
 // RESP: grants stop after the year the child turns 17, so an 18-year-old gets $0 (bug fixed 2026-12-07: it showed $500)
 await p.fill("#age", "18");
 if ((await p.textContent("#grant")).trim() !== "$0") fail("RESP calculator: expected $0 grant at age 18, got " + await p.textContent("#grant"));
+// RESP: a negative growth example must stay negative (bug fixed 2026-12-14: "-10" was read as +10%).
+// $100/month at age 17: (1200 + 240 grant) * 0.9 = $1,296
+await p.fill("#m", "100"); await p.fill("#age", "17"); await p.fill("#g", "-10");
+const respVal = (await p.textContent("#facts li:nth-child(3) b")).trim();
+if (respVal !== "$1,296") fail("RESP calculator: expected $1,296 with -10% growth, got " + respVal);
 // Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
 await p.goto(BASE + "child-care-finder/");
 await p.waitForFunction(() => /licensed locations/.test(document.getElementById("status").textContent));
@@ -69,9 +74,91 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
     localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "s1", type: "sleep", t, end: t + 4 * 3600e3 }], settings: { onboarded: true }, feed: null, sleep: null }));
   });
   await q.reload(); await q.waitForTimeout(300);
+  // Bug fixed 2026-12-11: the CSV export used UTC, so at 8:30 pm in Toronto the file was dated tomorrow and an 11 pm sleep showed as 04:00.
+  await q.click("#setBtn"); await q.waitForSelector("#sCsv");
+  const [dl] = await Promise.all([q.waitForEvent("download"), q.click("#sCsv")]);
+  if (dl.suggestedFilename() !== "cradle-north-2026-11-30.csv") fail("Tracker: CSV file should be dated 2026-11-30, got " + dl.suggestedFilename());
+  const csv = await new Promise(async res => { const st = await dl.createReadStream(); let t = ""; st.on("data", c => t += c); st.on("end", () => res(t)); });
+  if (!csv.includes("2026-11-29 23:00")) fail("Tracker: CSV should show the sleep starting 2026-11-29 23:00 local time, got: " + csv.split("\n")[1]);
   const today = (await q.textContent("#totals")) || "";
   if (!today.includes("Sleep 3 h")) fail("Tracker: today's sleep should be 3 h after midnight, got: " + today);
   await tz.close();
+}
+// Tracker open twice (two tabs, or a tab and the home screen app). Bug fixed 2026-12-22: the older copy never re-read
+// the saved entries, so the next tap there erased everything logged in the other one.
+{
+  const tc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await tc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(tc);
+  await tc.addInitScript(() => { if (!localStorage.getItem("cradlenorth.tracker.v2")) localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [], settings: { onboarded: true }, feed: null, sleep: null })); });
+  const a = await tc.newPage(); await a.goto(BASE + "tracker/");
+  const b = await tc.newPage(); await b.goto(BASE + "tracker/");
+  await b.click(".dbtn.d-pee"); await b.click("#startSleep");
+  await a.waitForSelector("#stopSleep", { timeout: 3000 }).catch(() => fail("Tracker: a second open copy did not show the sleep timer"));
+  await a.click(".dbtn.d-poop");
+  const d = await a.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")));
+  if (d.entries.length !== 2 || !d.sleep) fail("Tracker: logging in a second open copy erased entries (" + d.entries.length + " of 2 kept, sleep timer " + (d.sleep ? "kept" : "lost") + ")");
+  await tc.close();
+}
+// Tracker keyboard focus. Bug fixed 2026-12-23: the 30-second redraw, Pause, and closing a form all dropped focus to the top of the page.
+{
+  const fc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await fc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(fc);
+  const f = await fc.newPage(); await f.clock.install();
+  await f.addInitScript(() => localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "d1", type: "diaper", kind: "pee", t: Date.now() - 60000 }], settings: { onboarded: true }, feed: null, sleep: null })));
+  await f.goto(BASE + "tracker/");
+  const at = () => f.evaluate(() => document.activeElement.id || document.activeElement.dataset.id || document.activeElement.tagName);
+  const expect = async (want, when) => { const got = await at(); if (got !== want) fail("Tracker: focus should be on " + want + " after " + when + ", got " + got); };
+  await f.focus("#startSleep"); await f.clock.runFor(31000); await expect("startSleep", "the 30-second redraw");
+  await f.focus('#log [data-id="d1"]'); await f.clock.runFor(31000); await expect("d1", "the 30-second redraw");
+  await f.focus("#addMissed"); await f.keyboard.press("Enter"); await f.click('#seg [data-v="poop"]'); await f.keyboard.press("Escape"); await expect("addMissed", "switching type and closing the form");
+  await f.focus("#bottleBtn"); await f.keyboard.press("Enter"); await f.fill("#fMl", "60"); await f.click("#save"); await expect("bottleBtn", "saving a bottle");
+  await f.click("#startFeed"); await f.click("#go"); await f.focus("#pauseFeed"); await f.keyboard.press("Enter"); await expect("pauseFeed", "pausing a feed");
+  await fc.close();
+}
+// Tracker day card. Bug fixed 2026-12-24: opening the phone after midnight still showed yesterday, so the first tap of the day seemed not to count.
+{
+  const nc = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" });
+  await nc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(nc);
+  await nc.addInitScript(() => localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [], settings: { onboarded: true }, feed: null, sleep: null })));
+  const m = await nc.newPage(); await m.clock.install({ time: new Date("2026-12-31T23:50:00-05:00") });
+  await m.goto(BASE + "tracker/");
+  await m.clock.pauseAt(new Date("2026-12-31T23:51:00-05:00"));
+  await m.clock.setSystemTime(new Date("2027-01-01T06:30:00-05:00")); // phone asleep: the clock moves on but no timers run
+  await m.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  if ((await m.textContent("#dayTitle")) !== "Today") fail("Tracker: day card should show Today after midnight, got " + await m.textContent("#dayTitle"));
+  await m.click("#prevDay"); await m.click(".dbtn.d-pee");
+  if ((await m.textContent("#dayTitle")) !== "Yesterday") fail("Tracker: logging must not move a day the parent picked, got " + await m.textContent("#dayTitle"));
+  await nc.close();
+}
+// Tracker edit form. Bugs fixed 2026-12-25: a feed under a minute long could not be edited at all (the form drops seconds, so start and end looked equal),
+// and changing an old diaper to a sleep suggested waking up "now", days later, which the form then refused.
+{
+  const ec = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" });
+  await ec.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await skipGate(ec);
+  const old = new Date("2026-12-23T09:00:10-05:00").getTime(), short = new Date("2026-12-25T10:00:05-05:00").getTime();
+  await ec.addInitScript(([old, short]) => { if (!localStorage.getItem("cradlenorth.tracker.v2")) localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "old", type: "diaper", kind: "pee", t: old }, { id: "short", type: "feed", method: "breast", t: short, end: short + 40000 }], settings: { onboarded: true }, feed: null, sleep: null })); }, [old, short]);
+  const e = await ec.newPage(); await e.clock.install({ time: new Date("2026-12-25T10:30:00-05:00") });
+  await e.goto(BASE + "tracker/");
+  const saved = id => e.evaluate(id => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.find(x => x.id === id), id);
+  await e.click('#log [data-id="short"]'); await e.click("#save");
+  if (await e.isVisible("#save")) { fail("Tracker: a feed under a minute could not be saved from the edit form: " + await e.textContent("#err")); await e.keyboard.press("Escape"); }
+  const f = await saved("short");
+  if (f.t !== short || f.end !== short + 40000) fail("Tracker: saving an entry with its times unchanged moved them");
+  await e.click('#log [data-id="old"]'); await e.click('#seg [data-v="sleep"]');
+  if ((await e.inputValue("#fEnd")) !== "2026-12-23T10:00") fail("Tracker: changing an old entry to a sleep should suggest an hour after it started, got " + await e.inputValue("#fEnd"));
+  await e.click('#seg [data-v="pee"]'); await e.fill("#fStart", "2026-12-23T08:15"); await e.click("#save");
+  if ((await saved("old")).t !== new Date("2026-12-23T08:15:00-05:00").getTime()) fail("Tracker: a changed time was not saved");
+  // Deleting an entry that another open copy already deleted: Undo used to save an empty entry, which broke the tracker for good.
+  await e.click('#log [data-id="old"]');
+  await e.evaluate(() => { const k = "cradlenorth.tracker.v2", d = JSON.parse(localStorage.getItem(k)); d.entries = d.entries.filter(x => x.id !== "old"); localStorage.setItem(k, JSON.stringify(d)); window.dispatchEvent(new StorageEvent("storage", { key: k })); });
+  await e.click("#del"); await e.click("#del");
+  if (await e.isVisible("#toastBtn")) await e.click("#toastBtn");
+  if (await e.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.some(x => !x))) fail("Tracker: undoing a delete saved an empty entry");
+  await ec.close();
 }
 // Sign-up form: pointed at a fake endpoint so the test never writes to the real sheet. Checks it shows, needs an email, sends, and stays away after.
 {
@@ -94,6 +181,18 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await g.goto(BASE + "tracker/");
   if (await g.isVisible(".cng")) fail("Sign-up form showed again after joining");
   await gc.close();
+}
+// Offline cache: an error page (e.g. a mistyped tracker link) must not replace the saved tracker.
+{
+  const sc = await browser.newContext(); await skipGate(sc);
+  const s = await sc.newPage();
+  await s.goto(BASE + "tracker/");
+  await s.evaluate(async () => { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; });
+  await s.reload(); await s.waitForTimeout(300);
+  await s.goto(BASE + "tracker/no-such-page"); await s.waitForTimeout(500);
+  const shell = await s.evaluate(async () => { const keys = await caches.keys(); for (const k of keys) { const r = await caches.open(k).then(c => c.match("./")); if (r) return r.text(); } return ""; });
+  if (!shell.includes("serviceWorker")) fail("Tracker offline copy was replaced by an error page");
+  await sc.close();
 }
 await browser.close();
 if (failed) { console.error(failed + " check(s) failed"); process.exit(1); }

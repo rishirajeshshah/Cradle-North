@@ -173,7 +173,7 @@ page('resp-calculator/','RESP grant calculator: how much free money your child c
 ''','''<script>
 CN.rates().then(R => { const G = R.cesg; CN.remember(["m","age","g"]);
 function run(){
-  const yearly = CN.num(document.getElementById("m")) * 12, age = Math.floor(CN.num(document.getElementById("age"))), g = CN.num(document.getElementById("g")) / 100;
+  const yearly = CN.num(document.getElementById("m")) * 12, age = Math.floor(CN.num(document.getElementById("age"))), g = (/^\\s*[-\\u2212]/.test(document.getElementById("g").value) ? -1 : 1) * CN.num(document.getElementById("g")) / 100;  // keep a minus sign: a negative growth example is allowed
   // Grants stop after the year the child turns last_eligible_age (17), so an older child gets none.
   const grantYr = age > G.last_eligible_age ? 0 : Math.min(yearly * G.basic_rate, G.annual_contribution_for_max * G.basic_rate);
   let bal = 0, grants = 0, contrib = 0;

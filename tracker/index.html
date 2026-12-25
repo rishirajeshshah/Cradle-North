@@ -236,8 +236,11 @@ function load(){
   return d;
 }
 let S = load();
-function save(){ mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+let unsaved = false; // true when the phone refused the last save (storage full or blocked), so memory is newer than storage
+function save(){ mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); unsaved = false; } catch(e){ unsaved = true; } }
 save();
+// Pick up entries logged in another open copy (a second tab or the home screen app), so this one never overwrites them.
+function refresh(){ if (!unsaved) S = load(); if (!$("scrim").classList.contains("open")) renderAll(); }
 const entries = () => S.entries.slice().sort((a,b) => b.t - a.t);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
@@ -301,6 +304,12 @@ function lastAmount(type){
 
 // ---------- rendering ----------
 let viewDay = startOfDay(new Date());
+let lastDay = viewDay.getTime();
+// After midnight, move the day card from yesterday to the new today, unless the parent had picked another day.
+function rollDay(){
+  const now = startOfDay(new Date()).getTime();
+  if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
+}
 function renderHeader(){
   const n = (S.settings.name || "").trim();
   $("babyName").textContent = n || "Baby";
@@ -314,7 +323,8 @@ function feedSubText(){
   const p = pausedOf(f);
   return "Feeding since " + esc(fmtTime(f.start)) + sd + (p >= 60000 ? " · paused " + esc(fmtDur(p)) + " total" : "");
 }
-function renderFeed(){
+function renderFeed(){ keepFocus(drawFeed); }
+function drawFeed(){
   const body = $("feedBody"), f = S.feed;
   if (f && f.start){
     const paused = !!f.pausedAt;
@@ -464,7 +474,14 @@ function renderLog(){
   $("more").hidden = all.length <= shown;
   ul.querySelectorAll("button[data-id]").forEach(b => b.onclick = () => openEdit(b.dataset.id));
 }
-function renderAll(){ renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }
+function renderAll(){ rollDay(); keepFocus(() => { renderHeader(); renderFeed(); renderSleep(); renderLastDiaper(); renderDay(); renderLog(); }); }
+// Redrawing replaces buttons, which would drop keyboard and screen reader focus to the top of the page.
+// Find the same button again (by id, or by entry for log rows) and put focus back on it.
+function sameButton(el){ return !el || el.isConnected ? el : el.id ? $(el.id) : el.dataset && el.dataset.id ? $("log").querySelector('[data-id="' + CSS.escape(el.dataset.id) + '"]') : null; }
+function keepFocus(draw){
+  const was = document.activeElement; draw();
+  if (was && !was.isConnected){ const el = sameButton(was); if (el) el.focus({ preventScroll:true }); }
+}
 
 // ---------- toast & sheets ----------
 let toastTimer = null;
@@ -476,8 +493,8 @@ function toast(msg, action, label){
 }
 function hideToast(){ $("toast").classList.remove("show"); }
 let lastFocus = null;
-function openSheet(html){ lastFocus = document.activeElement; $("sheet").innerHTML = html; $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
-function closeSheet(){ $("scrim").classList.remove("open"); $("sheet").innerHTML = ""; if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch(e){} }
+function openSheet(html){ if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement; $("sheet").innerHTML = html; $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
+function closeSheet(){ $("scrim").classList.remove("open"); $("sheet").innerHTML = ""; const el = sameButton(lastFocus); if (el && el.focus) try { el.focus(); } catch(e){} }
 $("scrim").addEventListener("click", e => { if (e.target === $("scrim")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("scrim").classList.contains("open")) closeSheet(); });
 function confirmSheet(title, text, yes, no, fn){
@@ -585,7 +602,8 @@ function openTopup(id){
   const x = S.entries.find(e => e.id === id); if (!x) return;
   amountSheet({ title:"Bottle after breastfeed", kind:"bottle", milk:true, timeLabel:"Bottle given at", onSave:(ml, milk, t) => {
     const chk = checkBottleAt(t, x.t, x.end || x.t); if (chk){ $("err").textContent = chk; return false; }
-    Object.assign(x, { method:"hybrid", bottleMl: ml, bottleKind: milk, bottleAt: t }); save(); renderAll();
+    const cur = S.entries.find(e => e.id === id); if (!cur) return; // look it up again: the entries may have been re-read since the sheet opened
+    Object.assign(cur, { method:"hybrid", bottleMl: ml, bottleKind: milk, bottleAt: t }); save(); renderAll();
     toast("Added " + ml + " ml " + MILK[milk] + " to the feed");
   } });
 }
@@ -604,16 +622,18 @@ const ADD_OPTS = [["feed","🤱 Breast"],["bottle","🍼 Bottle"],["hybrid","Bre
 const RANGE = { feed:["Started","Ended",20,4], hybrid:["Started","Ended",20,4], sleep:["Fell asleep","Woke up",60,12] };
 function timeFields(sel, t, end){
   const r = RANGE[sel];
-  if (r) return '<label class="f">' + r[0] + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label><label class="f">' + r[1] + '<input type="datetime-local" id="fEnd" value="' + toInput(end || t + r[2]*60000) + '"></label>';
+  if (r) return '<label class="f">' + r[0] + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label><label class="f">' + r[1] + '<input type="datetime-local" id="fEnd" value="' + toInput(end || Math.min(t + r[2]*60000, Date.now())) + '"></label>';
   const lab = sel === "bottle" ? "Given at" : sel === "pump" ? "Pumped at" : "Changed at";
   return '<label class="f">' + lab + '<input type="datetime-local" id="fStart" value="' + toInput(t) + '"></label>';
 }
-function readTimes(sel){
-  const t = fromInput($("fStart").value);
+// The time boxes have no seconds. A time the parent didn't change keeps its exact value, so a feed under a minute long can still be saved.
+const timeBox = (id, was) => was && $(id).value === toInput(was) ? was : fromInput($(id).value);
+function readTimes(sel, v){
+  const t = timeBox("fStart", v.t);
   if (t == null) return { err: "Pick a time." };
   if (t > Date.now() + 60000) return { err: "That time is in the future." };
   const r = RANGE[sel]; if (!r) return { t };
-  const end = fromInput($("fEnd").value);
+  const end = timeBox("fEnd", v.end);
   if (end == null) return { err: "Pick an end time." };
   if (end <= t) return { err: "End time must be after the start time." };
   if (end > Date.now() + 60000) return { err: "The end time is in the future." };
@@ -643,14 +663,14 @@ function entrySheet(opts){
   const draw = () => {
     const now = Date.now(), r = RANGE[sel], v = opts.values(sel);
     openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
-      timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r ? now : null)) + extraFields(sel, v) +
+      timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r && !v.t ? now : null)) + extraFields(sel, v) +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="save">' + esc(opts.saveLabel) + '</button>' +
       (opts.onDelete ? '<button class="danger" id="del">Delete entry</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
     if ($("fMl")) wireAmount();
     $("seg").querySelectorAll("button").forEach(b => b.onclick = () => { opts.capture && opts.capture(); sel = b.dataset.v; draw(); });
     $("close").onclick = closeSheet;
     $("save").onclick = () => {
-      const t = readTimes(sel); if (t.err){ $("err").textContent = t.err; return; }
+      const t = readTimes(sel, v); if (t.err){ $("err").textContent = t.err; return; }
       let a = null; if ($("fMl")){ a = readAmount(); if (a.err){ $("err").textContent = a.err; return; } }
       const doc = buildDoc(sel, t, a); if (doc.err){ $("err").textContent = doc.err; return; }
       closeSheet(); opts.onSave(doc);
@@ -679,14 +699,16 @@ function openEdit(id){
       if (doc.type === "feed" && x0.side) doc.side = x0.side;
       S.entries[i] = Object.assign(doc, { id }); save(); renderAll(); toast("Changes saved");
     },
-    onDelete: () => { const old = S.entries.find(e => e.id === id); removeEntry(id); toast("Entry deleted", () => { S.entries.push(old); save(); renderAll(); }); } });
+    onDelete: () => { const old = S.entries.find(e => e.id === id); removeEntry(id); toast("Entry deleted", old && (() => { S.entries.push(old); save(); renderAll(); })); } });
 }
 
 // ---------- settings ----------
 function download(name, text, type){
   try { const blob = new Blob([text], { type }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500); return true; } catch(e){ return false; }
 }
-const stamp = () => new Date().toISOString().slice(0,10);
+// Local date and time, so an evening export is not dated tomorrow and times match the phone (they were UTC before 2026-12-11).
+const stamp = () => toInput(Date.now()).slice(0,10);
+const localTime = ms => toInput(ms).replace("T", " ");
 function openSettings(first){
   openSheet('<h3>' + (first ? "Welcome to the tracker" : "Settings") + '</h3>' +
     (first ? '<p class="sub" style="margin:-6px 0 16px">Both are optional. They stay on this phone and are never sent anywhere.</p>' : '') +
@@ -709,7 +731,7 @@ function openSettings(first){
     S.entries.slice().sort((a,b) => a.t - b.t).forEach(e => {
       const detail = e.type === "diaper" ? e.kind : e.type === "feed" ? methodOf(e) + (e.side ? " " + e.side : "") : "";
       const ml = e.type === "pump" ? pumpMl(e) : (mlOf(e) || "");
-      rows.push([e.type, detail, new Date(e.t).toISOString(), e.end ? new Date(e.end).toISOString() : "", e.end ? Math.round((e.end - e.t - pausedOf(e))/60000) : "", ml, e.type === "feed" && mlOf(e) ? milkOf(e) : ""]);
+      rows.push([e.type, detail, localTime(e.t), e.end ? localTime(e.end) : "", e.end ? Math.round((e.end - e.t - pausedOf(e))/60000) : "", ml, e.type === "feed" && mlOf(e) ? milkOf(e) : ""]);
     });
     toast(download("cradle-north-" + stamp() + ".csv", rows.map(r => r.join(",")).join("\n"), "text/csv") ? "CSV saved" : "Couldn’t save the file here");
   };
@@ -745,14 +767,9 @@ setInterval(() => {
   if (el && S.feed){ el.textContent = clock(liveFeedMs(S.feed, Date.now())); const sub = $("feedSub"); if (sub) sub.innerHTML = feedSubText(); }
   const st = $("sleepTimer"); if (st && S.sleep) st.textContent = clock(Date.now() - S.sleep.start);
 }, 1000);
-let lastDay = startOfDay(new Date()).getTime();
-setInterval(() => {
-  if ($("scrim").classList.contains("open")) return;
-  const now = startOfDay(new Date()).getTime();
-  if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
-  renderAll();
-}, 30000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("scrim").classList.contains("open")) renderAll(); });
+setInterval(() => { if (!$("scrim").classList.contains("open")) renderAll(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+window.addEventListener("storage", e => { if (e.key === KEY) refresh(); });
 renderAll();
 if (!S.settings.onboarded && !S.entries.length) openSettings(true);
 if ("serviceWorker" in navigator && location.protocol === "https:") { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch(e){} }
