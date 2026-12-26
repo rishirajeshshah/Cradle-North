@@ -149,8 +149,8 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
     <button class="pill" id="setBtn" aria-label="Settings">⚙ Settings</button>
   </header>
 
-  <section id="feedCard" aria-live="polite">
-    <h2>Feeding</h2>
+  <section id="feedCard" tabindex="-1" aria-labelledby="feedH">
+    <h2 id="feedH">Feeding</h2>
     <div id="feedBody"></div>
   </section>
 
@@ -165,8 +165,8 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
     </div>
   </section>
 
-  <section id="sleepCard" aria-live="polite">
-    <h2>Sleep</h2>
+  <section id="sleepCard" tabindex="-1" aria-labelledby="sleepH">
+    <h2 id="sleepH">Sleep</h2>
     <div id="sleepBody"></div>
   </section>
 
@@ -480,7 +480,11 @@ function renderAll(){ rollDay(); keepFocus(() => { renderHeader(); renderFeed();
 function sameButton(el){ return !el || el.isConnected ? el : el.id ? $(el.id) : el.dataset && el.dataset.id ? $("log").querySelector('[data-id="' + CSS.escape(el.dataset.id) + '"]') : null; }
 function keepFocus(draw){
   const was = document.activeElement; draw();
-  if (was && !was.isConnected){ const el = sameButton(was); if (el) el.focus({ preventScroll:true }); }
+  if (was && !was.isConnected){
+    // A start or stop button is gone after it is used, so move to its card instead.
+    const el = sameButton(was) || (/sleep/i.test(was.id) ? $("sleepCard") : /feed|topup/i.test(was.id) ? $("feedCard") : null);
+    if (el) el.focus({ preventScroll:true });
+  }
 }
 
 // ---------- toast & sheets ----------
@@ -493,10 +497,20 @@ function toast(msg, action, label){
 }
 function hideToast(){ $("toast").classList.remove("show"); }
 let lastFocus = null;
-function openSheet(html){ if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement; $("sheet").innerHTML = html; $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
+function openSheet(html){ if (!$("sheet").contains(document.activeElement)) lastFocus = document.activeElement; $("sheet").innerHTML = html; const h = $("sheet").querySelector("h3"); $("sheet").setAttribute("aria-label", h ? h.textContent : ""); $("scrim").classList.add("open"); const f = $("sheet").querySelector("button,input"); if (f) f.focus(); }
 function closeSheet(){ $("scrim").classList.remove("open"); $("sheet").innerHTML = ""; const el = sameButton(lastFocus); if (el && el.focus) try { el.focus(); } catch(e){} }
 $("scrim").addEventListener("click", e => { if (e.target === $("scrim")) closeSheet(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("scrim").classList.contains("open")) closeSheet(); });
+document.addEventListener("keydown", e => {
+  if (!$("scrim").classList.contains("open") || document.querySelector(".cng")) return; // .cng is the sign-up form, which sits on top
+  if (e.key === "Escape"){ closeSheet(); return; }
+  if (e.key !== "Tab") return;
+  // Keep keyboard focus in the open form (and its Undo message), not on the page hidden behind it.
+  const els = [...$("scrim").querySelectorAll("button,input,textarea"), ...$("toast").querySelectorAll("button")].filter(x => x.offsetParent && !x.disabled);
+  const a = els[0], z = els[els.length - 1], at = document.activeElement;
+  if (!els.includes(at)){ e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+  else if (e.shiftKey && at === a){ e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && at === z){ e.preventDefault(); a.focus(); }
+});
 function confirmSheet(title, text, yes, no, fn){
   openSheet('<h3>' + esc(title) + '</h3><p class="sub" style="margin:-6px 0 16px">' + esc(text) + '</p><div class="actions"><button class="danger" id="cYes">' + esc(yes) + '</button><button class="ghost" id="cNo">' + esc(no) + '</button></div>');
   $("cYes").onclick = () => { closeSheet(); fn(); };
@@ -614,7 +628,7 @@ function logDiaper(kind){
   if (lastTap.kind === kind && Date.now() - lastTap.at < 3000) { toast(KIND[kind].label + " diaper already logged"); return; }
   lastTap = { kind, at: Date.now() };
   const d = add({ type:"diaper", kind, t: Date.now() });
-  undoAdd(d, KIND[kind].label + " diaper logged");
+  toast(KIND[kind].label + " diaper logged", () => { lastTap = { kind:null, at:0 }; removeEntry(d.id); }); // after an undo, the same button works again right away
 }
 
 // ---------- add & edit ----------

@@ -182,6 +182,33 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (await g.isVisible(".cng")) fail("Sign-up form showed again after joining");
   await gc.close();
 }
+// Tracker (bugs fixed 2026-12-26): undo then the same diaper button logs again; Tab stays inside an open form;
+// starting a timer keeps keyboard focus on its card; the ticking timer is not read out every second.
+{
+  const kc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await kc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await kc.route("https://script.google.com/**", r => r.abort());
+  const k = await kc.newPage();
+  await k.goto(BASE + "tracker/"); await k.waitForSelector(".cng"); await k.waitForTimeout(150);
+  await k.keyboard.press("Escape");
+  if (await k.isVisible(".cng")) fail("Sign-up form: Escape did not skip it");
+  if (!(await k.isVisible("#sheet"))) fail("Sign-up form: Escape also closed the tracker's welcome form");
+  if (!(await k.evaluate(() => document.getElementById("sheet").contains(document.activeElement)))) fail("Sign-up form: focus did not return to the welcome form");
+  await k.click("#close");
+  await k.click('[data-kind="pee"]'); await k.click("#toastBtn"); await k.click('[data-kind="pee"]');
+  const n = await k.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries.length);
+  if (n !== 1) fail("Tracker: expected 1 diaper after undo and a second tap, got " + n);
+  await k.click("#setBtn");
+  for (const key of ["Tab", "Shift+Tab"]) for (let i = 0; i < 16; i++) {
+    await k.keyboard.press(key);
+    if (!(await k.evaluate(() => !!document.activeElement.closest("#sheet,#toast")))) { fail("Tracker: " + key + " left the open Settings form"); break; }
+  }
+  await k.keyboard.press("Escape");
+  await k.focus("#startSleep"); await k.keyboard.press("Enter");
+  if ((await k.evaluate(() => document.activeElement.id)) !== "sleepCard") fail("Tracker: starting a sleep dropped keyboard focus");
+  if (await k.evaluate(() => !!document.getElementById("sleepTimer").closest("[aria-live]"))) fail("Tracker: the ticking timer is announced every second");
+  await kc.close();
+}
 // Offline cache: an error page (e.g. a mistyped tracker link) must not replace the saved tracker.
 {
   const sc = await browser.newContext(); await skipGate(sc);
