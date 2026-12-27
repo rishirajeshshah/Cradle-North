@@ -209,6 +209,39 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (await k.evaluate(() => !!document.getElementById("sleepTimer").closest("[aria-live]"))) fail("Tracker: the ticking timer is announced every second");
   await kc.close();
 }
+// Tracker (bugs fixed 2026-12-27): changing the entry type kept none of what was typed, so the entry was saved at the wrong time;
+// and when the phone refuses to save (storage full or blocked), the parent was told "logged" with no warning.
+{
+  const wc = await browser.newContext({ viewport: { width: 390, height: 844 } }); await skipGate(wc);
+  await wc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const x0 = Date.now() - 26 * 3600e3;
+  await wc.addInitScript(t => { if (!localStorage.getItem("cradlenorth.tracker.v2")) localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [{ id: "w1", type: "diaper", kind: "pee", t }], settings: { onboarded: true }, feed: null, sleep: null })); }, x0);
+  const w = await wc.newPage(); await w.goto(BASE + "tracker/");
+  const read = () => w.evaluate(() => JSON.parse(localStorage.getItem("cradlenorth.tracker.v2")).entries);
+  const input = h => w.evaluate(h => { const d = new Date(Date.now() - h * 3600e3); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }, h);
+  // Add: set the time first, then the type
+  const when = await input(5);
+  await w.click("#addMissed"); await w.fill("#fStart", when); await w.click('#seg [data-v="poop"]');
+  if ((await w.inputValue("#fStart")) !== when) fail("Tracker: changing the type of a missed entry reset the time");
+  await w.click('#seg [data-v="hybrid"]'); await w.fill("#fMl", "75"); await w.click('#milkSeg [data-m="breastmilk"]'); await w.click('#seg [data-v="bottle"]');
+  await w.click("#save");
+  const b = (await read()).find(e => e.type === "feed");
+  if (!b || b.bottleMl !== 75 || b.bottleKind !== "breastmilk" || Math.abs(Date.now() - 5 * 3600e3 - b.t) > 120e3) fail("Tracker: a missed bottle lost its time, amount or milk when the type changed: " + JSON.stringify(b));
+  // Edit: only the type changes, so the exact time stays
+  await w.click('#log [data-id="w1"]'); await w.click('#seg [data-v="poop"]'); await w.click("#save");
+  const d1 = (await read()).find(e => e.id === "w1");
+  if (d1.kind !== "poop" || d1.t !== x0) fail("Tracker: changing only the type moved the entry's time");
+  // Storage refused, then working again
+  if (await w.isVisible("#noSave")) fail("Tracker: the not-saving warning shows when saving works");
+  await w.evaluate(() => { window.realSet = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+  await w.click('[data-kind="pee"]');
+  if (!(await w.isVisible("#noSave"))) fail("Tracker: no warning when the phone refuses to save");
+  await w.evaluate(() => { Storage.prototype.setItem = window.realSet; });
+  await w.click('[data-kind="both"]');
+  if (await w.isVisible("#noSave")) fail("Tracker: the not-saving warning stayed after saving worked again");
+  if ((await read()).length !== 4) fail("Tracker: entries logged while saving was refused were lost");
+  await wc.close();
+}
 // Offline cache: an error page (e.g. a mistyped tracker link) must not replace the saved tracker.
 {
   const sc = await browser.newContext(); await skipGate(sc);

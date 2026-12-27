@@ -149,6 +149,8 @@ label.f input{display:block;width:100%;margin-top:6px;min-height:52px;padding:10
     <button class="pill" id="setBtn" aria-label="Settings">⚙ Settings</button>
   </header>
 
+  <p class="err" id="noSave" role="alert" hidden>This phone isn’t saving your entries. They will be lost when you close this page. Free up some storage, or turn off private browsing, then log again. To keep a copy now, open Settings and tap “Save a backup”.</p>
+
   <section id="feedCard" tabindex="-1" aria-labelledby="feedH">
     <h2 id="feedH">Feeding</h2>
     <div id="feedBody"></div>
@@ -311,6 +313,7 @@ function rollDay(){
   if (now !== lastDay){ if (viewDay.getTime() === lastDay) viewDay = new Date(now); lastDay = now; }
 }
 function renderHeader(){
+  $("noSave").hidden = !unsaved;
   const n = (S.settings.name || "").trim();
   $("babyName").textContent = n || "Baby";
   const dol = dayOfLife(new Date()), b = birth();
@@ -674,14 +677,22 @@ function buildDoc(sel, r, a){
 }
 function entrySheet(opts){
   let sel = opts.sel;
+  const typed = {}; // what the parent has filled in so far, kept when they pick another type
+  const keepTyped = v => {
+    [["fStart","t"],["fEnd","end"],["fBottleAt","bottleAt"]].forEach(([id, k]) => { const el = $(id); if (el && el.value !== el.defaultValue) typed[k] = timeBox(id, v[k]) || typed[k]; });
+    if ($("fMl") && $("fMl").value !== $("fMl").defaultValue) typed.ml = Number($("fMl").value) || 0;
+    const m = $("milkSeg") && $("milkSeg").querySelector('[aria-pressed="true"]');
+    if (m && m.dataset.m !== v.milk) typed.milk = m.dataset.m;
+  };
   const draw = () => {
-    const now = Date.now(), r = RANGE[sel], v = opts.values(sel);
+    const now = Date.now(), r = RANGE[sel], v = Object.assign(opts.values(sel), typed);
+    if (typed.t && !v.bottleAt) v.bottleAt = v.end || Math.min(v.t + RANGE.hybrid[2]*60000, now);
     openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
       timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r && !v.t ? now : null)) + extraFields(sel, v) +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="save">' + esc(opts.saveLabel) + '</button>' +
       (opts.onDelete ? '<button class="danger" id="del">Delete entry</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
     if ($("fMl")) wireAmount();
-    $("seg").querySelectorAll("button").forEach(b => b.onclick = () => { opts.capture && opts.capture(); sel = b.dataset.v; draw(); });
+    $("seg").querySelectorAll("button").forEach(b => b.onclick = () => { keepTyped(v); sel = b.dataset.v; draw(); });
     $("close").onclick = closeSheet;
     $("save").onclick = () => {
       const t = readTimes(sel, v); if (t.err){ $("err").textContent = t.err; return; }
