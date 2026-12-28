@@ -43,6 +43,13 @@ if ((await p.textContent("#grant")).trim() !== "$0") fail("RESP calculator: expe
 await p.fill("#m", "100"); await p.fill("#age", "17"); await p.fill("#g", "-10");
 const respVal = (await p.textContent("#facts li:nth-child(3) b")).trim();
 if (respVal !== "$1,296") fail("RESP calculator: expected $1,296 with -10% growth, got " + respVal);
+// RESP: savings stop at the $50,000 lifetime limit (bug fixed 2026-12-28: $1,000 a month from birth showed $216,000 saved and $7,200 in grants).
+// $12,000 a year fills it in the fifth year: 4 x $500, then 20% of the last $2,000 = $2,400 in grants
+await p.fill("#m", "1000"); await p.fill("#age", "0"); await p.fill("#g", "4");
+const respFacts = await p.$$eval("#facts li b", b => b.map(x => x.textContent));
+if (respFacts[0] !== "$50,000" || respFacts[1] !== "$2,400" || !/about age 4\b/.test(await p.textContent("#limit"))) fail("RESP calculator: savings should stop at $50,000, got " + respFacts.join(" / "));
+await p.fill("#m", "208");
+if (await p.textContent("#limit")) fail("RESP calculator: limit note shown when savings stay under it");
 // Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
 await p.goto(BASE + "child-care-finder/");
 await p.waitForFunction(() => /licensed locations/.test(document.getElementById("status").textContent));

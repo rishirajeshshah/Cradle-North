@@ -164,7 +164,7 @@ page('resp-calculator/','RESP grant calculator: how much free money your child c
     <label>Child's age today<input id="age" inputmode="numeric" value="0"></label>
   </div>
   <label>Example yearly growth (%)<input id="g" inputmode="decimal" value="4"></label>
-  <div class="result" aria-live="polite"><div class="big" id="grant">$0</div><p id="grantLabel">in grants each year</p><ul class="facts" id="facts"></ul></div>
+  <div class="result" aria-live="polite"><div class="big" id="grant">$0</div><p id="grantLabel">in grants each year</p><ul class="facts" id="facts"></ul><p class="small" id="limit"></p></div>
 </div>
 <div class="card"><h2>How this works</h2>
 <p>The basic grant matches a share of each year's contribution, up to a yearly and a lifetime maximum. Saving about $208 a month ($2,500 a year) collects the full basic grant. Families with lower incomes can get an extra grant and the Canada Learning Bond, which this page does not include.</p>
@@ -176,12 +176,18 @@ function run(){
   const yearly = CN.num(document.getElementById("m")) * 12, age = Math.floor(CN.num(document.getElementById("age"))), g = (/^\\s*[-\\u2212]/.test(document.getElementById("g").value) ? -1 : 1) * CN.num(document.getElementById("g")) / 100;  // keep a minus sign: a negative growth example is allowed
   // Grants stop after the year the child turns last_eligible_age (17), so an older child gets none.
   const grantYr = age > G.last_eligible_age ? 0 : Math.min(yearly * G.basic_rate, G.annual_contribution_for_max * G.basic_rate);
-  let bal = 0, grants = 0, contrib = 0;
-  for (let a = age; a < 18; a++){ const add = Math.min(grantYr, G.lifetime_max - grants); grants += add; contrib += yearly; bal = (bal + yearly + add) * (1 + g); }
+  // Savings stop at the lifetime contribution limit, and the grant only matches what actually goes in.
+  let bal = 0, grants = 0, contrib = 0, fullAt = null;
+  for (let a = age; a < 18; a++){
+    const put = Math.min(yearly, G.lifetime_contribution_limit - contrib), add = Math.min(grantYr, put * G.basic_rate, G.lifetime_max - grants);
+    if (put < yearly && fullAt === null) fullAt = a;
+    grants += add; contrib += put; bal = (bal + put + add) * (1 + g);
+  }
+  document.getElementById("limit").textContent = fullAt === null ? "" : "At this pace you reach the " + CN.money(G.lifetime_contribution_limit) + " lifetime limit on RESP savings for one child at about age " + fullAt + ". This estimate stops adding savings and grants there. Going over the limit is taxed.";
   document.getElementById("grant").textContent = CN.money(Math.round(grantYr));
   document.getElementById("grantLabel").textContent = age > G.last_eligible_age ? "in grants: the grant stops after the year a child turns " + G.last_eligible_age : "in grants each year";
   document.getElementById("facts").innerHTML = [["Your savings to age 18", CN.money(Math.round(contrib))],["Grants to age 18", CN.money(Math.round(grants))],["Example value at 18", CN.money(Math.round(bal))]].map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
-  document.getElementById("src").innerHTML = "Basic grant: " + Math.round(G.basic_rate*100) + "% of up to " + CN.money(G.annual_contribution_for_max) + " a year, up to " + CN.money(G.annual_max_with_carry_forward) + " a year with unused room, and " + CN.money(G.lifetime_max) + " per child in total. Last checked " + G.checked + ".";
+  document.getElementById("src").innerHTML = "Basic grant: " + Math.round(G.basic_rate*100) + "% of up to " + CN.money(G.annual_contribution_for_max) + " a year, up to " + CN.money(G.annual_max_with_carry_forward) + " a year with unused room, and " + CN.money(G.lifetime_max) + " per child in total. Last checked " + G.checked + '. <a href="' + G.source_contribution_limit + '">Savings limit</a>: ' + CN.money(G.lifetime_contribution_limit) + " per child, checked " + G.contribution_limit_checked + ".";
 }
 ["m","age","g"].forEach(id => document.getElementById(id).addEventListener("input", run)); run(); });
 </script>''')
