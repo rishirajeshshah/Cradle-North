@@ -28,6 +28,11 @@ const p = await ctx.newPage();
 await p.goto(BASE + "parental-leave-calculator/");
 await p.click('#mat [data-v="no"]'); await p.fill("#pay", "65000");
 if ((await p.textContent("#weekly")).trim() !== "$688") fail("EI calculator: expected $688, got " + await p.textContent("#weekly"));
+// Bug fixed 2026-12-29: 0 parental weeks (the other parent takes them) was counted as the full 35. $65,000 -> 15 maternity weeks x $687.50 = $10,313 (10312.50 rounded)
+await p.click('#mat [data-v="yes"]'); await p.fill("#weeks", "0");
+if (!/Total over 15 weeks\s*\$10,313/.test(await p.innerText("#facts"))) fail("EI calculator: 0 parental weeks should total 15 maternity weeks, got " + await p.innerText("#facts"));
+await p.click('#opt [data-v="extended"]');
+if (await p.getAttribute("#weeks", "placeholder") !== "61") fail("EI calculator: a blank weeks box should show 61 for the extended option");
 // CCB (July 2026 to June 2027): $90,000, one child under 6 -> 8157 - (3123 + 0.032*(90000-82847)) = 8157 - 3351.90 = 4805.10 / 12 = $400.43
 await p.goto(BASE + "child-benefit-calculator/");
 await p.fill("#inc", "90000"); await p.fill("#u6", "1"); await p.fill("#o6", "0");

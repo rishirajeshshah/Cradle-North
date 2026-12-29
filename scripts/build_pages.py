@@ -99,7 +99,8 @@ function run(){
   const rate = opt === "standard" ? E.standard_rate : E.extended_rate, cap = opt === "standard" ? E.standard_max_weekly : E.extended_max_weekly;
   const maxOne = opt === "standard" ? E.standard_parental_weeks_one_parent : E.extended_parental_weeks_one_parent;
   const maxShared = opt === "standard" ? E.standard_parental_weeks_shared_total : E.extended_parental_weeks_shared_total;
-  let w = CN.num(document.getElementById("weeks")); if (!w) w = maxOne; w = Math.min(w, maxOne);
+  const box = document.getElementById("weeks"); box.placeholder = maxOne;
+  const w = /[0-9]/.test(box.value) ? Math.min(CN.num(box), maxOne) : maxOne;  // blank means the most one parent can take; 0 means none
   document.getElementById("weeksHint").textContent = "One parent can take up to " + maxOne + " weeks. Two parents sharing can take up to " + maxShared + " weeks in total.";
   const par = Math.min(weekly * rate, cap), matW = Math.min(weekly * E.standard_rate, E.standard_max_weekly);
   const matWeeks = mat === "yes" ? E.maternity_weeks : 0;
