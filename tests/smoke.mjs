@@ -119,7 +119,9 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (!wl.includes("3.52 kg") || !wl.includes("+120 g since Nov 20")) fail("Tracker weight log (kg) is wrong: " + wl);
   await q.fill("#wDate", "2026-12-05"); await q.fill("#wKg", "3.6"); await q.click("#wSave");
   if (!(await q.textContent("#err")).trim()) fail("Tracker weight log accepted a future date");
-  await q.click('#wSeg [data-u="lb"]');
+  // Bug fixed 2026-12-29: changing the unit put the date back to today, so an older weight was saved under the wrong day.
+  await q.fill("#wDate", "2026-11-25"); await q.click('#wSeg [data-u="lb"]');
+  if (await q.inputValue("#wDate") !== "2026-11-25") fail("Tracker weight log lost the date when the unit changed: " + await q.inputValue("#wDate"));
   await q.fill("#wDate", "2026-11-30"); await q.fill("#wLb", "8"); await q.fill("#wOz", "0"); await q.click("#wSave");
   wl = await q.textContent("#wList");
   if (!wl.includes("8 lb 0 oz") || !wl.includes("7 lb 12.2 oz") || !wl.includes("+3.8 oz since Nov 27")) fail("Tracker weight log (lb) is wrong: " + wl);

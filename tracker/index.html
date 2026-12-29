@@ -767,14 +767,15 @@ function openWeight(){
   const fields = () => unit === "kg"
     ? '<label class="f">Weight (kg)<input id="wKg" inputmode="decimal" placeholder="3.45"></label>'
     : '<div class="row2"><label class="f">Pounds<input id="wLb" inputmode="numeric" placeholder="7"></label><label class="f">Ounces<input id="wOz" inputmode="decimal" placeholder="10"></label></div>';
-  const draw = () => {
+  // Changing the unit or deleting a weight redraws the form, so pass on the date already picked. After a save it goes back to today.
+  const draw = (date = today) => {
     openSheet('<h3>Weight log</h3><p class="sub" style="margin:-6px 0 12px">Write down weights from your doctor, midwife or clinic visits. Stays on this phone.</p>' +
       '<div class="seg" id="wSeg" role="group" aria-label="Unit"><button data-u="kg" aria-pressed="' + (unit === "kg") + '">kg</button><button data-u="lb" aria-pressed="' + (unit === "lb") + '">lb and oz</button></div>' +
-      '<label class="f">Date<input type="date" id="wDate" value="' + today + '" max="' + today + '"></label>' + fields() +
+      '<label class="f">Date<input type="date" id="wDate" value="' + esc(date) + '" max="' + today + '"></label>' + fields() +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="wSave">Save weight</button><button class="ghost" id="close">Close</button></div>' +
       '<ul class="wlist" id="wList" aria-label="Weights logged">' + (weightLines(unit).map(r => '<li><span class="what"><b>' + esc(fmtWeight(r.x.g, unit)) + '</b><small>' + esc(fmtDate(r.x.date) + " · " + r.change) + '</small></span><button data-w="' + esc(r.x.id) + '" aria-label="Delete the weight from ' + esc(fmtDate(r.x.date)) + '">Delete</button></li>').join("") || '<li><p class="empty" style="width:100%">No weights yet.</p></li>') + '</ul>');
     lastFocus = opener;
-    $("wSeg").querySelectorAll("button").forEach(b => b.onclick = () => { unit = b.dataset.u; S.settings.wUnit = unit; save(); draw(); });
+    $("wSeg").querySelectorAll("button").forEach(b => b.onclick = () => { unit = b.dataset.u; S.settings.wUnit = unit; save(); draw($("wDate").value); });
     $("close").onclick = closeSheet;
     $("wSave").onclick = () => {
       const date = $("wDate").value, n = id => { const v = parseFloat(($(id).value || "").replace(",", ".")); return isFinite(v) && v >= 0 ? v : NaN; };
@@ -785,8 +786,8 @@ function openWeight(){
     };
     $("wList").querySelectorAll("button[data-w]").forEach(b => b.onclick = () => {
       const id = b.dataset.w, gone = (S.weights || []).find(w => w.id === id);
-      S.weights = (S.weights || []).filter(w => w.id !== id); save(); draw();
-      toast("Weight deleted", () => { S.weights = (S.weights || []).concat(gone); save(); if ($("wList")) draw(); hideToast(); }, "Undo");
+      S.weights = (S.weights || []).filter(w => w.id !== id); save(); draw($("wDate").value);
+      toast("Weight deleted", () => { S.weights = (S.weights || []).concat(gone); save(); if ($("wList")) draw($("wDate").value); hideToast(); }, "Undo");
     });
   };
   draw();
