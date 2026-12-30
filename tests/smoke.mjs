@@ -108,6 +108,8 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   await q.reload(); await q.click("#visitBtn");
   const v = await q.inputValue("#vText");
   for (const want of ["Sam", "Feeds: 2", "Breastfeeds: 1, 20 min", "Bottles: 1, 90 ml formula", "average 14 h, longest 25 h", "Wet diapers: 2", "Poopy diapers: 1", "Sleep logged: 2 h"]) if (!v.includes(want)) fail("Tracker visit summary (24 h) is missing \"" + want + "\": " + v);
+  // Bug fixed 2026-12-30: screen readers read the choice buttons in tracker forms without saying what they choose
+  if (!(await q.getByRole("group", { name: "Time covered" }).count())) fail("tracker: visit summary choice buttons have no group name");
   await q.click('#vSeg [data-d="7"]');
   const v7 = await q.inputValue("#vText");
   if (!v7.includes("Feeds: 3") || !v7.includes("By day:") || (v7.match(/^  \w{3}, /gm) || []).length !== 7) fail("Tracker visit summary (7 days) is wrong: " + v7);

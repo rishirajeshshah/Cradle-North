@@ -500,7 +500,7 @@ function undoAdd(doc, msg, extra){ toast(msg, extra ? extra.fn : () => removeEnt
 // ---------- feeding ----------
 function startFeed(){
   openSheet('<h3>Start breastfeed</h3><p class="sub" style="margin:-6px 0 12px">Which side? (optional)</p>' +
-    '<div class="seg" id="sideSeg"><button data-s="left">Left</button><button data-s="right">Right</button><button data-s="both">Both</button></div>' +
+    '<div class="seg" id="sideSeg" role="group" aria-label="Which side"><button data-s="left">Left</button><button data-s="right">Right</button><button data-s="both">Both</button></div>' +
     '<div class="actions"><button class="primary" id="go">▶ Start timer</button><button class="ghost" id="close">Close</button></div>');
   let side = null;
   $("sideSeg").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed","false"); b.onclick = () => { side = side === b.dataset.s ? null : b.dataset.s; $("sideSeg").querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", String(o.dataset.s === side))); }; });
@@ -545,7 +545,7 @@ function stopSleep(){
 
 // ---------- amounts ----------
 function amountFields(ml, milk, showMilk){
-  return (showMilk ? '<div class="seg" id="milkSeg">' + [["formula","Formula"],["breastmilk","Breast milk"]].map(o => '<button data-m="' + o[0] + '" aria-pressed="' + (o[0] === milk) + '">' + o[1] + '</button>').join("") + '</div>' : '') +
+  return (showMilk ? '<div class="seg" id="milkSeg" role="group" aria-label="Type of milk">' + [["formula","Formula"],["breastmilk","Breast milk"]].map(o => '<button data-m="' + o[0] + '" aria-pressed="' + (o[0] === milk) + '">' + o[1] + '</button>').join("") + '</div>' : '') +
     '<div class="chips" id="chips">' + AMOUNTS.map(a => '<button data-ml="' + a + '" aria-pressed="' + (a === ml) + '">' + a + ' ml</button>').join("") + '</div>' +
     '<label class="f">Amount in ml<input type="number" inputmode="numeric" min="1" max="400" step="1" id="fMl" value="' + (ml || "") + '"></label>' +
     '<p class="sub" id="ozLine" style="margin:-6px 0 12px"></p>';
@@ -833,7 +833,7 @@ function visitText(days){
 function openVisit(){
   let days = 1;
   openSheet('<h3>Summary for a doctor visit</h3><p class="sub" style="margin:-6px 0 12px">Copy or share these totals with your doctor, midwife or public health nurse. Nothing is sent anywhere unless you share it.</p>' +
-    '<div class="seg" id="vSeg"><button data-d="1" aria-pressed="true">Last 24 hours</button><button data-d="7" aria-pressed="false">Last 7 days</button></div>' +
+    '<div class="seg" id="vSeg" role="group" aria-label="Time covered"><button data-d="1" aria-pressed="true">Last 24 hours</button><button data-d="7" aria-pressed="false">Last 7 days</button></div>' +
     '<label class="f">Summary<textarea id="vText" readonly></textarea></label>' +
     '<div class="actions"><button class="primary" id="vCopy">Copy</button>' + (navigator.share ? '<button class="secondary" id="vShare">Share</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
   const fill = () => { $("vText").value = visitText(days); };
