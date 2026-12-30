@@ -22,10 +22,10 @@
 <p class="lead">Estimate your weekly Employment Insurance (EI) maternity and parental benefits before tax.</p>
 <div class="card">
   <label>Your yearly pay before tax ($)<input id="pay" inputmode="decimal" placeholder="65000"></label>
-  <label style="margin-bottom:4px">Are you the birth parent?</label>
-  <div class="seg" id="mat"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
-  <label style="margin-bottom:4px">Parental option</label>
-  <div class="seg" id="opt"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
+  <label style="margin-bottom:4px" id="matL">Are you the birth parent?</label>
+  <div class="seg" id="mat" role="group" aria-labelledby="matL"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
+  <label style="margin-bottom:4px" id="optL">Parental option</label>
+  <div class="seg" id="opt" role="group" aria-labelledby="optL"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
   <label>Parental weeks you will take<input id="weeks" inputmode="numeric" placeholder="35"></label>
   <p class="small" id="weeksHint"></p>
   <div class="result" aria-live="polite">
