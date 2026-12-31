@@ -55,6 +55,9 @@
     "annual_contribution_for_max": 2500,
     "annual_max_with_carry_forward": 1000,
     "lifetime_max": 7200,
+    "lifetime_contribution_limit": 50000,
+    "source_contribution_limit": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/resp-contributions.html",
+    "contribution_limit_checked": "2026-12-28",
     "last_eligible_age": 17
   },
   "daycare": {

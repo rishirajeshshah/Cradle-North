@@ -58,13 +58,14 @@ function open(){
     '<p class="s" style="margin-top:12px">We keep this in a private list that only Cradle North can see, and never sell or share it. Your tracker entries and calculator numbers still stay on your phone. <a href="' + root + 'about/#privacy">Privacy note</a></p>' +
     '</form>';
   document.body.appendChild(wrap);
+  const prevFocus = document.activeElement;
   const prevOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
   const f = wrap.querySelector("form"), $ = id => wrap.querySelector("#" + id);
-  const close = () => { wrap.remove(); st.remove(); document.body.style.overflow = prevOverflow; };
+  const close = () => { wrap.remove(); st.remove(); document.body.style.overflow = prevOverflow; if (prevFocus && prevFocus.isConnected) prevFocus.focus(); };
   setTimeout(() => $("cngE").focus(), 50);
   // Keep keyboard focus inside the form.
   wrap.addEventListener("keydown", e => {
-    if (e.key === "Escape" && ALLOW_SKIP){ remember("skipped"); close(); return; }
+    if (e.key === "Escape" && ALLOW_SKIP){ e.stopPropagation(); remember("skipped"); close(); return; } // stop here, so Escape does not also close a form underneath
     if (e.key !== "Tab") return;
     const els = [...f.querySelectorAll("input:not([tabindex='-1']),button,a")]; const a = els[0], z = els[els.length - 1];
     if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); }
