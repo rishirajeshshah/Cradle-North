@@ -28,7 +28,7 @@ Top item first. The feature agent takes the first `[ ]` item it can finish in a 
 - [x] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed. (#12)
 - [x] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share. (#12)
 - [x] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements. (#12)
-- [x] (health) Vaccine schedule page for 2 to 18 months, with dates from the birth date typed in or already in the tracker. (#PRNUM)
+- [x] (health) Vaccine schedule page for 2 to 18 months, with dates from the birth date typed in or already in the tracker. (#23)
 
 ## Ideas from the agents
 New ideas go here, each with the parent problem it solves and a likely official source. The feature agent moves the best one into "Now" or "Next" every Monday.
