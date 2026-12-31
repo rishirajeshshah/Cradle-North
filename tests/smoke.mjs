@@ -39,6 +39,11 @@ for (const [typed, want] of [["65k", "$688"], ["$65,000", "$688"], ["65 000", "$
   await p.fill("#pay", typed); const got = (await p.textContent("#weekly")).trim();
   if (got !== want) fail("EI calculator: pay typed as " + typed + " should give " + want + ", got " + got);
 }
+// EI maximums for claims from December 27, 2026: insurable maximum $70,800 / 52 = $1,361.54 a week; 55% = $749, 33% = $449
+await p.fill("#pay", "120000"); await p.click('#mat [data-v="no"]');
+if ((await p.textContent("#weekly")).trim() !== "$749") fail("EI calculator: standard maximum should be $749, got " + await p.textContent("#weekly"));
+await p.click('#opt [data-v="extended"]');
+if ((await p.textContent("#weekly")).trim() !== "$449") fail("EI calculator: extended maximum should be $449, got " + await p.textContent("#weekly"));
 // Bug fixed 2026-12-30: screen readers read the choice buttons without their question
 if (!(await p.getByRole("group", { name: "Are you the birth parent?" }).count()) || !(await p.getByRole("group", { name: "Parental option" }).count())) fail("EI calculator: choice buttons have no group name");
 // CCB (July 2026 to June 2027): $90,000, one child under 6 -> 8157 - (3123 + 0.032*(90000-82847)) = 8157 - 3351.90 = 4805.10 / 12 = $400.43

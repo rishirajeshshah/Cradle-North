@@ -64,12 +64,12 @@ _std_total=E['standard_max_weekly']*E['standard_parental_weeks_one_parent']
 _ext_total=E['extended_max_weekly']*E['extended_parental_weeks_one_parent']
 EI_FAQ=f'''<div class="card"><h2>Common questions</h2>
 <h3>How much is EI parental leave pay in {E['year']}?</h3>
-<p>Standard parental benefits pay {_std_pct}% of your average insurable weekly earnings, up to {_m(E['standard_max_weekly'])} a week. Extended parental benefits pay {_ext_pct}%, up to {_m(E['extended_max_weekly'])} a week. Maternity benefits use the standard rate and maximum.</p>
+<p>Standard parental benefits pay {_std_pct}% of your average insurable weekly earnings, up to {_m(E['standard_max_weekly'])} a week. Extended parental benefits pay {_ext_pct}%, up to {_m(E['extended_max_weekly'])} a week. Maternity benefits use the standard rate and maximum. These maximums are for claims starting {E['claims_from']} or later.</p>
 <h3>How many weeks of parental leave can I get?</h3>
 <p>One parent can get up to {E['standard_parental_weeks_one_parent']} weeks of standard or up to {E['extended_parental_weeks_one_parent']} weeks of extended parental benefits. When two parents share, they get {E['standard_parental_weeks_shared_total']-E['standard_parental_weeks_one_parent']} more weeks of standard or {E['extended_parental_weeks_shared_total']-E['extended_parental_weeks_one_parent']} more weeks of extended, for up to {E['standard_parental_weeks_shared_total']} or {E['extended_parental_weeks_shared_total']} weeks in total.</p>
 <h3>Does extended leave pay more in total?</h3>
 <p>Only a little, and over a much longer time. For one parent at the maximum, {E['standard_parental_weeks_one_parent']} standard weeks add up to about {_m(_std_total)} before tax, and {E['extended_parental_weeks_one_parent']} extended weeks add up to about {_m(_ext_total)}. Below the maximum, the difference depends on your pay. Use the calculator above with your own numbers.</p>
-<p class="small">Source: <a href="{E['source']}">EI maternity and parental benefits: how much you could receive</a>, Service Canada. Figures last checked {E['checked']}.</p></div>
+<p class="small">Source: <a href="{E['source']}">EI maximums for {E['year']}</a>, Service Canada. Figures last checked {E['checked']}.</p></div>
 '''
 page('parental-leave-calculator/',f"EI maternity and parental leave pay calculator for Ontario ({E['year']})",f"Estimate weekly EI maternity and parental benefits in {E['year']}: standard ({_std_pct}%, up to {_m(E['standard_max_weekly'])} a week) or extended ({_ext_pct}%, up to {_m(E['extended_max_weekly'])}), and the total over your leave.",'''
 <h1>Parental leave pay calculator</h1>
@@ -115,7 +115,7 @@ function run(){
   f.push(["Unpaid waiting period", E.waiting_weeks + " week"]);
   if (weekly * rate > cap) f.push(["Your pay is above the cap", "max " + CN.money(cap) + "/week"]);
   document.getElementById("facts").innerHTML = f.map(x => "<li><span>" + x[0] + "</span><b>" + x[1] + "</b></li>").join("");
-  document.getElementById("src").innerHTML = E.year + " figures: " + Math.round(E.standard_rate*100) + "% up to " + CN.money(E.standard_max_weekly) + " a week (standard), " + Math.round(E.extended_rate*100) + "% up to " + CN.money(E.extended_max_weekly) + " (extended). Last checked " + E.checked + ' against <a href="' + E.source + '">Service Canada</a>.';
+  document.getElementById("src").innerHTML = E.year + " figures: " + Math.round(E.standard_rate*100) + "% up to " + CN.money(E.standard_max_weekly) + " a week (standard), " + Math.round(E.extended_rate*100) + "% up to " + CN.money(E.extended_max_weekly) + " (extended), for claims starting " + E.claims_from + " or later. Last checked " + E.checked + ' against <a href="' + E.source + '">Service Canada</a>.';
 }
 CN.seg(document.getElementById("mat"), v => { mat = v; run(); });
 CN.seg(document.getElementById("opt"), v => { opt = v; document.getElementById("weeks").value = ""; run(); });
