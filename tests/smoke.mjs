@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "about/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "baby-vaccine-schedule/", "about/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
@@ -63,6 +63,25 @@ const respFacts = await p.$$eval("#facts li b", b => b.map(x => x.textContent));
 if (respFacts[0] !== "$50,000" || respFacts[1] !== "$2,400" || !/about age 4\b/.test(await p.textContent("#limit"))) fail("RESP calculator: savings should stop at $50,000, got " + respFacts.join(" / "));
 await p.fill("#m", "208");
 if (await p.textContent("#limit")) fail("RESP calculator: limit note shown when savings stay under it");
+// Vaccine schedule (added 2026-12-31): dates from a typed birth date, month ends, and the birth date already in the tracker
+{
+  const vc = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "America/Toronto" }); await skipGate(vc);
+  await vc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const v = await vc.newPage(); await v.clock.setFixedTime(new Date("2026-12-31T20:30:00-05:00"));
+  await v.goto(BASE + "baby-vaccine-schedule/");
+  if (await v.isVisible("#next") || await v.locator(".due:visible").count()) fail("Vaccines: dates shown before a birth date is entered");
+  await v.fill("#birth", "2026-08-31");
+  const due = await v.$$eval(".due", e => e.map(x => x.textContent.replace(/.* on /, "")));
+  const want = ["October 31, 2026", "December 31, 2026", "February 28, 2027", "August 31, 2027", "November 30, 2027", "February 29, 2028"];
+  if (due.join() !== want.join()) fail("Vaccines: wrong due dates: " + due.join(" / "));
+  if (!/4 months, from December 31, 2026/.test(await v.textContent("#next"))) fail("Vaccines: a visit due today should be next, got " + await v.textContent("#next"));
+  await v.fill("#birth", "2020-01-15");
+  if (!/past the 18-month visit/.test(await v.textContent("#next"))) fail("Vaccines: an older child should have no next visit in this list");
+  await v.evaluate(() => { localStorage.clear(); localStorage.setItem("cn.signup", "skipped"); localStorage.setItem("cradlenorth.tracker.v2", JSON.stringify({ entries: [], settings: { birth: "2026-11-05" } })); });
+  await v.reload();
+  if (await v.inputValue("#birth") !== "2026-11-05" || !/2 months, from January 5, 2027/.test(await v.textContent("#next"))) fail("Vaccines: the tracker's birth date was not used");
+  await vc.close();
+}
 // Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
 await p.goto(BASE + "child-care-finder/");
 await p.waitForFunction(() => /licensed locations/.test(document.getElementById("status").textContent));

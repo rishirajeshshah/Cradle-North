@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baby vaccine schedule in Ontario: 2 to 18 months, with your dates</title>
+<meta name="description" content="The routine vaccines Ontario offers babies and toddlers at 2, 4, 6, 12, 15 and 18 months. Enter a birth date to see when each visit is due.">
+<link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/baby-vaccine-schedule/">
+<link rel="cn-root" href="../">
+<link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
+<meta property="og:title" content="Baby vaccine schedule in Ontario: 2 to 18 months, with your dates">
+<meta property="og:description" content="The routine vaccines Ontario offers babies and toddlers at 2, 4, 6, 12, 15 and 18 months. Enter a birth date to see when each visit is due.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<div class="top"><a class="brand" href="../"><img src="../tracker/icon-192.png" alt="">Cradle North</a><nav class="nav" aria-label="Tools"><a href="../tracker/">Tracker</a><a href="../child-care-finder/">Child care</a><a href="../parental-leave-calculator/">Leave pay</a><a href="../child-benefit-calculator/">Child benefit</a><a href="../resp-calculator/">RESP</a><a href="../daycare-cost-calculator/">Daycare cost</a></nav></div>
+<main>
+
+<h1>Baby vaccine schedule in Ontario</h1>
+<p class="small">General information, not medical advice. If you're worried about your baby, call your doctor or Health811 (dial 811). In an emergency, call 911.</p>
+<p class="lead">Ontario's routine vaccines from 2 to 18 months. Add your baby's birth date to see when each visit is due.</p>
+<div class="card">
+  <label style="margin:0">Baby's birth date<input id="birth" type="date"></label>
+  <p class="small" id="birthNote" style="margin-bottom:0">Stays on this phone. It is never sent to us.</p>
+  <div class="result" id="next" aria-live="polite" hidden></div>
+</div>
+<div class="card" data-months="2"><h2>2 months</h2><p class="due" hidden></p>
+<ul><li><b>5-in-1 (DTaP-IPV-Hib)</b>: diphtheria, tetanus, whooping cough, polio and Hib</li><li><b>Pneumococcal conjugate</b>: pneumococcal disease</li><li><b>Rotavirus</b>: rotavirus</li></ul></div>
+<div class="card" data-months="4"><h2>4 months</h2><p class="due" hidden></p>
+<ul><li><b>5-in-1 (DTaP-IPV-Hib)</b>: diphtheria, tetanus, whooping cough, polio and Hib</li><li><b>Pneumococcal conjugate</b>: pneumococcal disease</li><li><b>Rotavirus</b>: rotavirus</li></ul></div>
+<div class="card" data-months="6"><h2>6 months</h2><p class="due" hidden></p>
+<ul><li><b>5-in-1 (DTaP-IPV-Hib)</b>: diphtheria, tetanus, whooping cough, polio and Hib</li></ul></div>
+<div class="card" data-months="12"><h2>12 months</h2><p class="due" hidden></p>
+<ul><li><b>Pneumococcal conjugate</b>: pneumococcal disease</li><li><b>Meningococcal conjugate</b>: meningococcal disease</li><li><b>MMR</b>: measles, mumps and rubella</li></ul></div>
+<div class="card" data-months="15"><h2>15 months</h2><p class="due" hidden></p>
+<ul><li><b>Varicella</b>: chickenpox</li></ul></div>
+<div class="card" data-months="18"><h2>18 months</h2><p class="due" hidden></p>
+<ul><li><b>5-in-1 (DTaP-IPV-Hib)</b>: diphtheria, tetanus, whooping cough, polio and Hib</li></ul></div>
+<div class="card"><h2>Also offered</h2>
+<ul><li><b>Flu and COVID-19</b>: recommended every fall for everyone aged 6 months and older.</li>
+<li><b>RSV</b>: available for eligible infants and some high-risk children. Ask your doctor, midwife or public health unit whether your baby can get it.</li></ul></div>
+<div class="card"><h2>Keep the record</h2>
+<p>Parents must give their child's vaccine records to their local public health unit, and update them after each new dose. Licensed child care centres also need your child's vaccines to be up to date for their age, or a valid written exemption, before your child starts.</p>
+<p class="small">Source: <a href="https://www.ontario.ca/page/vaccines-babies-and-toddlers">Vaccines for babies and toddlers</a>, ontario.ca</p></div>
+<div class="card"><h2>Where this comes from</h2>
+<p class="small">Schedule: <a href="https://www.ontario.ca/page/ontarios-routine-immunization-schedule">Ontario's routine immunization schedule</a>, ontario.ca, and the <a href="https://www.canada.ca/en/public-health/services/immunization-vaccines/provincial-territorial-routine-vaccination-programs-infants-children.html">provincial and territorial vaccination schedule</a>, Public Health Agency of Canada. Last checked 2026-12-31. This is the routine schedule. Your doctor or nurse can tell you what applies to your baby, and what to do if a visit was missed.</p></div>
+
+</main>
+<footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
+<script src="../assets/site.js"></script>
+<script src="../assets/gate.js" defer></script>
+<script>
+(function(){
+const box = document.getElementById("birth"), next = document.getElementById("next"), cards = [...document.querySelectorAll("[data-months]")];
+CN.remember(["birth"]);
+// Use the birth date already saved in the tracker on this phone, if there is one. It is only read, never changed.
+if (!box.value) try { const b = (JSON.parse(localStorage.getItem("cradlenorth.tracker.v2") || "{}").settings || {}).birth; if (b){ box.value = b; document.getElementById("birthNote").textContent = "Filled in from your tracker. Stays on this phone and is never sent to us."; } } catch(e){}
+const fmt = d => d.toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
+function run(){
+  const p = box.value.split("-").map(Number), ok = p.length === 3 && p[0] >= 2000 && p[0] < 2100;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let upcoming = null;
+  cards.forEach(c => {
+    const m = Number(c.dataset.months), el = c.querySelector(".due"); el.hidden = !ok; if (!ok) return;
+    // Day 0 of the month after is the last day of the due month, so August 31 plus 6 months is February 28, not March 3.
+    const last = new Date(p[0], p[1] + m, 0).getDate(), due = new Date(p[0], p[1] - 1 + m, Math.min(p[2], last));
+    el.innerHTML = "Turns " + m + " months on <b>" + fmt(due) + "</b>";
+    if (!upcoming && due >= today) upcoming = { m, due };
+  });
+  next.hidden = !ok;
+  if (ok) next.innerHTML = upcoming ? "<p>Next visit: <b>" + upcoming.m + " months</b>, from " + fmt(upcoming.due) + "</p>" : "<p>Your child is past the 18-month visit. The next routine vaccines are at 4 to 6 years.</p>";
+}
+box.addEventListener("input", run); run();
+})();
+</script>
+</body>
+</html>

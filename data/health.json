@@ -1,0 +1,89 @@
+{
+  "_note": "Health schedules shown on the site. The fact-check agent compares these with the sources every Monday, the same way as rates.json.",
+  "vaccines": {
+    "checked": "2026-12-31",
+    "source": "https://www.ontario.ca/page/ontarios-routine-immunization-schedule",
+    "source_national": "https://www.canada.ca/en/public-health/services/immunization-vaccines/provincial-territorial-routine-vaccination-programs-infants-children.html",
+    "_unsure": "At 12 months the two sources name different meningococcal vaccines (ontario.ca: Men-C-C; canada.ca, updated November 2026: Men-C-ACYW-135), so the page says only 'Meningococcal conjugate'. The 15-month vaccine name comes from canada.ca.",
+    "visits": [
+      {
+        "months": 2,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          },
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Rotavirus",
+            "protects": "rotavirus"
+          }
+        ]
+      },
+      {
+        "months": 4,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          },
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Rotavirus",
+            "protects": "rotavirus"
+          }
+        ]
+      },
+      {
+        "months": 6,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          }
+        ]
+      },
+      {
+        "months": 12,
+        "vaccines": [
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Meningococcal conjugate",
+            "protects": "meningococcal disease"
+          },
+          {
+            "name": "MMR",
+            "protects": "measles, mumps and rubella"
+          }
+        ]
+      },
+      {
+        "months": 15,
+        "vaccines": [
+          {
+            "name": "Varicella",
+            "protects": "chickenpox"
+          }
+        ]
+      },
+      {
+        "months": 18,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          }
+        ]
+      }
+    ]
+  }
+}

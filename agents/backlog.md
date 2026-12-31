@@ -3,7 +3,6 @@
 Top item first. The feature agent takes the first `[ ]` item it can finish in a day. Rishi can reorder, add or delete items at any time. Items marked (health) follow the health content rules in `agents/features.md`.
 
 ## Now
-- [ ] (health) Ontario vaccine schedule for babies and toddlers: a page listing each routine vaccine by age (2, 4, 6, 12, 15 and 18 months), from Ontario's publicly funded immunization schedule on ontario.ca. Store the schedule in `data/health.json` with its source and checked date. Add a tracker option to enter the baby's birth date and see the upcoming due dates, plus "Bring your yellow card" and how to report to public health.
 - [ ] (health) When to call a doctor or 911: a short page of warning signs in newborns (for example fever under 3 months, trouble breathing, fewer wet diapers, yellow skin), each quoted from an official source (Caring for Kids by the Canadian Paediatric Society, Health811, ontario.ca). Prominent "Call 911 / Health811" buttons, and a link from the tracker's diaper targets.
 - [ ] (health) Baby cues: a guide to hunger, tiredness, overstimulation and "I'm full" cues, with early and late signs, from Caring for Kids and public health sources. Link it from the tracker's feed and sleep cards.
 - [ ] Baby sign language starter: 10 common signs (milk, more, all done, eat, sleep and so on), each with a plain description of the hand shape and when babies usually start, from reputable sources. No health claims.
@@ -17,6 +16,8 @@ Top item first. The feature agent takes the first `[ ]` item it can finish in a 
 - [ ] Daycare cost calculator: add the Ontario Child Care Tax Credit (CARE) estimate, from official figures.
 
 ## Later
+- [ ] (health) Tracker: show the next vaccine visit from `data/health.json` on the tracker, using the birth date in Settings, with a link to the schedule page. Split from the vaccine schedule page.
+- [ ] (health) Vaccine schedule page: add the "bring your yellow card" reminder and links for reporting to public health, once an official page that says so can be opened. Split from the vaccine schedule page.
 - [ ] Tracker: vaccine log (date given, which vaccine), kept on the phone, and printable for appointments.
 - [ ] Tracker: support twins, with a baby switcher and a separate log for each baby.
 - [ ] (health) Postpartum mental health: signs and where to get help in Ontario (Health811, public health units, crisis lines), from official sources.
@@ -27,6 +28,7 @@ Top item first. The feature agent takes the first `[ ]` item it can finish in a 
 - [x] Child care finder: "Near me" by the first three characters of a postal code (sort matches with the same FSA first), with no location permission needed. (#12)
 - [x] Tracker: a "doctor visit summary" that copies the last 24 hours or 7 days (feeds, diapers, sleep) as plain text to paste or share. (#12)
 - [x] Tracker: weight log (date and weight in kg or lb) with a simple list and change since last entry. No percentiles or health judgements. (#12)
+- [x] (health) Vaccine schedule page for 2 to 18 months, with dates from the birth date typed in or already in the tracker. (#PRNUM)
 
 ## Ideas from the agents
 New ideas go here, each with the parent problem it solves and a likely official source. The feature agent moves the best one into "Now" or "Next" every Monday.
@@ -34,3 +36,4 @@ New ideas go here, each with the parent problem it solves and a likely official 
 - [ ] Child care finder: real distance sorting using a free, open table of postal-area centre points (only if one exists under an open licence). Parent problem: postal areas are big in rural Ontario, and the next area over is not always the closest.
 - [ ] Tracker: print the doctor visit summary as a one-page sheet (feeds, diapers and sleep by day). Parent problem: some clinics prefer paper, and not every parent wants to share from their phone.
 - [ ] Tracker: add weights to the CSV export (date, grams, pounds and ounces). Parent problem: parents who keep a spreadsheet for appointments only get feeds, diapers and sleep today.
+- [ ] Vaccine schedule page: "Add to calendar" file (.ics) with the due dates, made on the phone. Parent problem: a visit months away is easy to forget, and clinics often book weeks ahead. Uses the dates already in `data/health.json`.

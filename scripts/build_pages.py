@@ -48,6 +48,7 @@ page('','Cradle North: free tools for new parents in Ontario','Free tools for ne
   <a class="tool" href="parental-leave-calculator/"><span class="ico">🗓</span><b>Parental leave pay</b><span>Estimate your weekly EI maternity and parental benefits, standard or extended.</span></a>
   <a class="tool" href="child-benefit-calculator/"><span class="ico">💵</span><b>Canada Child Benefit</b><span>See roughly what you could get each month based on family income.</span></a>
   <a class="tool" href="resp-calculator/"><span class="ico">🎓</span><b>RESP grant</b><span>How much free government money your RESP could collect, and what it might grow to.</span></a>
+  <a class="tool" href="baby-vaccine-schedule/"><span class="ico">🩹</span><b>Vaccine schedule</b><span>Ontario's routine vaccines from 2 to 18 months, with the dates for your baby.</span></a>
   <a class="tool" href="daycare-cost-calculator/"><span class="ico">🧮</span><b>Daycare cost</b><span>Compare a $22-a-day spot with what you pay now, by month and by year.</span></a>
 </div>
 <div class="card" style="margin-top:14px"><h2>Just had a baby?</h2><p>See <a href="after-birth/">what to apply for after the birth</a>: birth registration, health card, Canada Child Benefit and EI, with the official link for each.</p></div>
@@ -303,10 +304,60 @@ page('after-birth/','After your baby is born in Ontario: birth registration, hea
 <p>Apply online as soon as you stop working. If you apply more than 4 weeks after your last day of work, you may lose benefits. Do not wait for your Record of Employment: apply first and send documents after. You will need your SIN and the names and addresses of your employers from the past 52 weeks.</p>
 <p>Maternity benefits can start as early as 12 weeks before your due date. Estimate your weekly pay with the <a href="../parental-leave-calculator/">parental leave pay calculator</a>.</p>
 <p class="small">Source: <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/apply.html">EI maternity and parental benefits: Apply</a>, Service Canada</p></div>
+<div class="card"><h2>Next: vaccines</h2>
+<p>The first routine vaccines are at 2 months. See the <a href="../baby-vaccine-schedule/">baby vaccine schedule</a> with the dates for your baby.</p></div>
 <div class="card"><h2>Next: child care and savings</h2>
 <p>Many families join child care waitlists early. Search every licensed centre with the <a href="../child-care-finder/">child care finder</a>, and see what an RESP could collect in grants with the <a href="../resp-calculator/">RESP calculator</a>.</p>
 <p class="small">This is general information, not legal or financial advice. Rules can change, so check the official page before you apply.</p></div>
 ''')
+
+# ---------- Vaccine schedule ----------
+# The schedule comes from data/health.json, so re-run this script whenever it changes.
+V=json.load(open(os.path.join(R,'data','health.json')))['vaccines']
+VISITS=''.join(f'''<div class="card" data-months="{v['months']}"><h2>{v['months']} months</h2><p class="due" hidden></p>
+<ul>{''.join(f"<li><b>{x['name']}</b>: {x['protects']}</li>" for x in v['vaccines'])}</ul></div>
+''' for v in V['visits'])
+page('baby-vaccine-schedule/','Baby vaccine schedule in Ontario: 2 to 18 months, with your dates','The routine vaccines Ontario offers babies and toddlers at 2, 4, 6, 12, 15 and 18 months. Enter a birth date to see when each visit is due.','''
+<h1>Baby vaccine schedule in Ontario</h1>
+<p class="small">General information, not medical advice. If you're worried about your baby, call your doctor or Health811 (dial 811). In an emergency, call 911.</p>
+<p class="lead">Ontario's routine vaccines from 2 to 18 months. Add your baby's birth date to see when each visit is due.</p>
+<div class="card">
+  <label style="margin:0">Baby's birth date<input id="birth" type="date"></label>
+  <p class="small" id="birthNote" style="margin-bottom:0">Stays on this phone. It is never sent to us.</p>
+  <div class="result" id="next" aria-live="polite" hidden></div>
+</div>
+'''+VISITS+f'''<div class="card"><h2>Also offered</h2>
+<ul><li><b>Flu and COVID-19</b>: recommended every fall for everyone aged 6 months and older.</li>
+<li><b>RSV</b>: available for eligible infants and some high-risk children. Ask your doctor, midwife or public health unit whether your baby can get it.</li></ul></div>
+<div class="card"><h2>Keep the record</h2>
+<p>Parents must give their child's vaccine records to their local public health unit, and update them after each new dose. Licensed child care centres also need your child's vaccines to be up to date for their age, or a valid written exemption, before your child starts.</p>
+<p class="small">Source: <a href="https://www.ontario.ca/page/vaccines-babies-and-toddlers">Vaccines for babies and toddlers</a>, ontario.ca</p></div>
+<div class="card"><h2>Where this comes from</h2>
+<p class="small">Schedule: <a href="{V['source']}">Ontario's routine immunization schedule</a>, ontario.ca, and the <a href="{V['source_national']}">provincial and territorial vaccination schedule</a>, Public Health Agency of Canada. Last checked {V['checked']}. This is the routine schedule. Your doctor or nurse can tell you what applies to your baby, and what to do if a visit was missed.</p></div>
+''','''<script>
+(function(){
+const box = document.getElementById("birth"), next = document.getElementById("next"), cards = [...document.querySelectorAll("[data-months]")];
+CN.remember(["birth"]);
+// Use the birth date already saved in the tracker on this phone, if there is one. It is only read, never changed.
+if (!box.value) try { const b = (JSON.parse(localStorage.getItem("cradlenorth.tracker.v2") || "{}").settings || {}).birth; if (b){ box.value = b; document.getElementById("birthNote").textContent = "Filled in from your tracker. Stays on this phone and is never sent to us."; } } catch(e){}
+const fmt = d => d.toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" });
+function run(){
+  const p = box.value.split("-").map(Number), ok = p.length === 3 && p[0] >= 2000 && p[0] < 2100;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let upcoming = null;
+  cards.forEach(c => {
+    const m = Number(c.dataset.months), el = c.querySelector(".due"); el.hidden = !ok; if (!ok) return;
+    // Day 0 of the month after is the last day of the due month, so August 31 plus 6 months is February 28, not March 3.
+    const last = new Date(p[0], p[1] + m, 0).getDate(), due = new Date(p[0], p[1] - 1 + m, Math.min(p[2], last));
+    el.innerHTML = "Turns " + m + " months on <b>" + fmt(due) + "</b>";
+    if (!upcoming && due >= today) upcoming = { m, due };
+  });
+  next.hidden = !ok;
+  if (ok) next.innerHTML = upcoming ? "<p>Next visit: <b>" + upcoming.m + " months</b>, from " + fmt(upcoming.due) + "</p>" : "<p>Your child is past the 18-month visit. The next routine vaccines are at 4 to 6 years.</p>";
+}
+box.addEventListener("input", run); run();
+})();
+</script>''')
 
 # ---------- About ----------
 page('about/','About Cradle North and our sources','Who makes Cradle North, how the tools work, where every figure comes from, and how your data is handled.','''
@@ -323,13 +374,14 @@ page('about/','About Cradle North and our sources','Who makes Cradle North, how 
 <li><a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit/how-much.html">How much Canada Child Benefit you can get</a>, Canada Revenue Agency</li>
 <li><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/canada-education-savings-programs-cesp/canada-education-savings-grant-cesg.html">Canada Education Savings Grant</a>, Canada Revenue Agency</li>
 <li><a href="https://www.ontario.ca/document/child-care-centre-licensing-manual/part-2-canada-wide-early-learning-and-child-care-cwelcc">Canada-wide child care fees ($22-a-day cap)</a>, Government of Ontario</li>
+<li><a href="https://www.ontario.ca/page/ontarios-routine-immunization-schedule">Ontario's routine immunization schedule</a>, Government of Ontario</li>
 <li><a href="https://data.ontario.ca/en/dataset/licensed-child-care-facilities-in-ontario">Licensed child care facilities in Ontario</a>, Ontario open data</li>
 </ul></div>
 <div class="card"><h2>Not advice</h2><p>These tools give estimates and general information. They are not medical, legal, tax or financial advice. For health questions, call your doctor, midwife or Health811 (dial 811).</p></div>
 ''')
 
 # sitemap
-urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['after-birth/','about/']
+urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['after-birth/','baby-vaccine-schedule/','about/']
 open(os.path.join(R,'sitemap.xml'),'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{BASE}{u}</loc></url>\n' for u in urls)+'</urlset>\n')
 open(os.path.join(R,'robots.txt'),'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
 print('done')
