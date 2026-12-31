@@ -191,6 +191,10 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   const expect = async (want, when) => { const got = await at(); if (got !== want) fail("Tracker: focus should be on " + want + " after " + when + ", got " + got); };
   await f.focus("#startSleep"); await f.clock.runFor(31000); await expect("startSleep", "the 30-second redraw");
   await f.focus('#log [data-id="d1"]'); await f.clock.runFor(31000); await expect("d1", "the 30-second redraw");
+  // Bug fixed 2026-12-31: screen readers read the entry type and quick amount buttons without saying what they choose
+  await f.click("#addMissed"); await f.click('#seg [data-v="bottle"]');
+  for (const name of ["Type of entry", "Common amounts"]) if (!(await f.getByRole("group", { name }).count())) fail("Tracker: the " + name + " buttons have no group name");
+  await f.keyboard.press("Escape");
   await f.focus("#addMissed"); await f.keyboard.press("Enter"); await f.click('#seg [data-v="poop"]'); await f.keyboard.press("Escape"); await expect("addMissed", "switching type and closing the form");
   await f.focus("#bottleBtn"); await f.keyboard.press("Enter"); await f.fill("#fMl", "60"); await f.click("#save"); await expect("bottleBtn", "saving a bottle");
   await f.click("#startFeed"); await f.click("#go"); await f.focus("#pauseFeed"); await f.keyboard.press("Enter"); await expect("pauseFeed", "pausing a feed");

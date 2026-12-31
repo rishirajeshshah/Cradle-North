@@ -580,7 +580,7 @@ function stopSleep(){
 // ---------- amounts ----------
 function amountFields(ml, milk, showMilk){
   return (showMilk ? '<div class="seg" id="milkSeg" role="group" aria-label="Type of milk">' + [["formula","Formula"],["breastmilk","Breast milk"]].map(o => '<button data-m="' + o[0] + '" aria-pressed="' + (o[0] === milk) + '">' + o[1] + '</button>').join("") + '</div>' : '') +
-    '<div class="chips" id="chips">' + AMOUNTS.map(a => '<button data-ml="' + a + '" aria-pressed="' + (a === ml) + '">' + a + ' ml</button>').join("") + '</div>' +
+    '<div class="chips" id="chips" role="group" aria-label="Common amounts">' + AMOUNTS.map(a => '<button data-ml="' + a + '" aria-pressed="' + (a === ml) + '">' + a + ' ml</button>').join("") + '</div>' +
     '<label class="f">Amount in ml<input type="number" inputmode="numeric" min="1" max="400" step="1" id="fMl" value="' + (ml || "") + '"></label>' +
     '<p class="sub" id="ozLine" style="margin:-6px 0 12px"></p>';
 }
@@ -695,7 +695,7 @@ function entrySheet(opts){
   const draw = () => {
     const now = Date.now(), r = RANGE[sel], v = Object.assign(opts.values(sel), typed);
     if (typed.t && !v.bottleAt) v.bottleAt = v.end || Math.min(v.t + RANGE.hybrid[2]*60000, now);
-    openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
+    openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg" role="group" aria-label="Type of entry">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
       timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r && !v.t ? now : null)) + extraFields(sel, v) +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="save">' + esc(opts.saveLabel) + '</button>' +
       (opts.onDelete ? '<button class="danger" id="del">Delete entry</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
