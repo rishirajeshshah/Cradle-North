@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Canada Child Benefit calculator for Ontario families</title>
-<meta name="description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages.">
+<title>Canada Child Benefit calculator and 2027 payment dates</title>
+<meta name="description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages, and see every CCB payment date in 2027.">
 <link rel="canonical" href="https://rishirajeshshah.github.io/Cradle-North/child-benefit-calculator/">
 <link rel="cn-root" href="../">
 <link rel="icon" href="../tracker/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="Canada Child Benefit calculator for Ontario families">
-<meta property="og:description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages.">
+<meta property="og:title" content="Canada Child Benefit calculator and 2027 payment dates">
+<meta property="og:description" content="Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children's ages, and see every CCB payment date in 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/site.css">
@@ -34,13 +34,29 @@
 <p class="small" id="src"></p>
 <p class="small">An estimate only. It leaves out the Child Disability Benefit and the Ontario Child Benefit. Apply when your baby is born, usually through the birth registration. The CRA has an <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html">official calculator</a>.</p></div>
 <div class="card"><h2>How to apply</h2><p>The easiest way to apply for the CCB is to tick the child benefits option when you register the birth online. Our guide <a href="../after-birth/">after your baby is born</a> walks through it step by step, with the official link for each form.</p></div>
+<div class="card"><h2>Canada Child Benefit payment dates in 2027</h2>
+<p id="nextPay" hidden></p>
+<ul><li><time datetime="2027-01-20">Wednesday, January 20</time></li><li><time datetime="2027-02-19">Friday, February 19</time></li><li><time datetime="2027-03-19">Friday, March 19</time></li><li><time datetime="2027-04-20">Tuesday, April 20</time></li><li><time datetime="2027-05-20">Thursday, May 20</time></li><li><time datetime="2027-06-18">Friday, June 18</time></li><li><time datetime="2027-07-20">Tuesday, July 20</time></li><li><time datetime="2027-08-20">Friday, August 20</time></li><li><time datetime="2027-09-20">Monday, September 20</time></li><li><time datetime="2027-10-20">Wednesday, October 20</time></li><li><time datetime="2027-11-19">Friday, November 19</time></li><li><time datetime="2027-12-13">Monday, December 13</time></li></ul>
+<p>If a payment doesn't arrive, the CRA asks you to wait 5 working days from the payment date before you contact them.</p>
+<p class="small">Source: <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/benefit-payment-dates.html">Payment dates for CRA benefits and credits</a>, Canada Revenue Agency. Last checked 2026-12-31.</p></div>
+<div class="card"><h2>Common questions</h2>
+<h3>When does my CCB amount change?</h3>
+<p>The CRA works out your payments again every July, using your family net income from the year before. Payments from July 2026 to June 2027 are based on your 2025 income. So if your income drops while you are on leave, your payments don't go up until the July after that tax year.</p>
+<h3>Do I need to file a tax return to keep getting it?</h3>
+<p>Yes. The CRA decides each year whether you can get the CCB when you file your tax return.</p>
+<p class="small">Source: <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/canada-child-benefit/how-much.html">How much Canada Child Benefit you can get</a>, Canada Revenue Agency. Last checked 2026-12-31.</p></div>
 
 </main>
 <footer>Cradle North is free general information for parents in Ontario, made by a Toronto parent. It is not medical, legal, tax or financial advice; check official sources before you decide. Figures last checked are shown on each tool. <a href="../about/">About and sources</a></footer>
 <script src="../assets/site.js"></script>
 <script src="../assets/gate.js" defer></script>
 <script>
-CN.rates().then(R => { const C = R.ccb; CN.remember(["inc","u6","o6"]);
+CN.rates().then(R => { const C = R.ccb;
+  // "YYYY-MM-DD" split by hand: new Date("YYYY-MM-DD") would be UTC and show the day before in Ontario.
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const next = (C.payment_dates || []).map(d => { const p = d.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }).find(d => d >= today);
+  if (next){ const e = document.getElementById("nextPay"); e.innerHTML = "Next payment: <b>" + next.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + "</b>"; e.hidden = false; }
+CN.remember(["inc","u6","o6"]);
 function run(){
   const inc = CN.num(document.getElementById("inc")), a = Math.floor(CN.num(document.getElementById("u6"))), b = Math.floor(CN.num(document.getElementById("o6")));
   const n = a + b, max = a * C.max_under_6 + b * C.max_6_to_17;
