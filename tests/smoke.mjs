@@ -45,6 +45,19 @@ if (!(await p.getByRole("group", { name: "Are you the birth parent?" }).count())
 await p.goto(BASE + "child-benefit-calculator/");
 await p.fill("#inc", "90000"); await p.fill("#u6", "1"); await p.fill("#o6", "0");
 if ((await p.textContent("#monthly")).trim() !== "$400.43") fail("CCB calculator: expected $400.43, got " + await p.textContent("#monthly"));
+// CCB payment dates (added 2026-12-31): the page lists all 12, and names the next one in Ontario time, including on the payment day itself
+{
+  const dc = await browser.newContext({ timezoneId: "America/Toronto" }); await skipGate(dc);
+  await dc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const d = await dc.newPage();
+  for (const [now, want] of [["2026-12-31T09:00:00-05:00", /January 20, 2027/], ["2027-01-20T21:00:00-05:00", /January 20, 2027/], ["2027-01-21T09:00:00-05:00", /February 19, 2027/]]) {
+    await d.clock.setFixedTime(new Date(now)); await d.goto(BASE + "child-benefit-calculator/");
+    await d.waitForSelector("#nextPay:not([hidden])", { timeout: 3000 }).catch(() => {});
+    if (!want.test(await d.textContent("#nextPay"))) fail("CCB dates: wrong next payment on " + now + ": " + await d.textContent("#nextPay"));
+  }
+  if (await d.locator("main time").count() !== 12) fail("CCB dates: expected 12 payment dates");
+  await dc.close();
+}
 // RESP: $208.33/month -> $500 grant
 await p.goto(BASE + "resp-calculator/"); await p.fill("#m", "250");
 if ((await p.textContent("#grant")).trim() !== "$500") fail("RESP calculator: expected $500, got " + await p.textContent("#grant"));

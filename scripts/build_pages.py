@@ -123,7 +123,24 @@ CN.seg(document.getElementById("opt"), v => { opt = v; document.getElementById("
 </script>''')
 
 # ---------- CCB ----------
-page('child-benefit-calculator/','Canada Child Benefit calculator for Ontario families','Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children\'s ages.','''
+# The payment dates come from data/rates.json, so re-run this script when next year's dates are added.
+import datetime
+C=json.load(open(os.path.join(R,'data','rates.json')))['ccb']
+_dates=[datetime.date.fromisoformat(d) for d in C['payment_dates']]
+_yr=_dates[0].year
+CCB_FAQ=f'''<div class="card"><h2>Canada Child Benefit payment dates in {_yr}</h2>
+<p id="nextPay" hidden></p>
+<ul>{''.join(f'<li><time datetime="{d.isoformat()}">{d.strftime("%A, %B")} {d.day}</time></li>' for d in _dates)}</ul>
+<p>If a payment doesn't arrive, the CRA asks you to wait 5 working days from the payment date before you contact them.</p>
+<p class="small">Source: <a href="{C['source_payment_dates']}">Payment dates for CRA benefits and credits</a>, Canada Revenue Agency. Last checked {C['payment_dates_checked']}.</p></div>
+<div class="card"><h2>Common questions</h2>
+<h3>When does my CCB amount change?</h3>
+<p>The CRA works out your payments again every July, using your family net income from the year before. Payments from {C['benefit_year']} are based on your {int(C['benefit_year'].split()[1])-1} income. So if your income drops while you are on leave, your payments don't go up until the July after that tax year.</p>
+<h3>Do I need to file a tax return to keep getting it?</h3>
+<p>Yes. The CRA decides each year whether you can get the CCB when you file your tax return.</p>
+<p class="small">Source: <a href="{C['source']}">How much Canada Child Benefit you can get</a>, Canada Revenue Agency. Last checked {C['payment_dates_checked']}.</p></div>
+'''
+page('child-benefit-calculator/',f'Canada Child Benefit calculator and {_yr} payment dates',f'Estimate your monthly Canada Child Benefit (CCB) from your family net income and your children\'s ages, and see every CCB payment date in {_yr}.','''
 <h1>Canada Child Benefit calculator</h1>
 <p class="lead">Estimate your tax-free monthly Canada Child Benefit (CCB) from your family income.</p>
 <div class="card">
@@ -140,8 +157,13 @@ page('child-benefit-calculator/','Canada Child Benefit calculator for Ontario fa
 <p class="small" id="src"></p>
 <p class="small">An estimate only. It leaves out the Child Disability Benefit and the Ontario Child Benefit. Apply when your baby is born, usually through the birth registration. The CRA has an <a href="https://www.canada.ca/en/revenue-agency/services/child-family-benefits/child-family-benefits-calculator.html">official calculator</a>.</p></div>
 <div class="card"><h2>How to apply</h2><p>The easiest way to apply for the CCB is to tick the child benefits option when you register the birth online. Our guide <a href="../after-birth/">after your baby is born</a> walks through it step by step, with the official link for each form.</p></div>
-''','''<script>
-CN.rates().then(R => { const C = R.ccb; CN.remember(["inc","u6","o6"]);
+'''+CCB_FAQ,'''<script>
+CN.rates().then(R => { const C = R.ccb;
+  // "YYYY-MM-DD" split by hand: new Date("YYYY-MM-DD") would be UTC and show the day before in Ontario.
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const next = (C.payment_dates || []).map(d => { const p = d.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }).find(d => d >= today);
+  if (next){ const e = document.getElementById("nextPay"); e.innerHTML = "Next payment: <b>" + next.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + "</b>"; e.hidden = false; }
+CN.remember(["inc","u6","o6"]);
 function run(){
   const inc = CN.num(document.getElementById("inc")), a = Math.floor(CN.num(document.getElementById("u6"))), b = Math.floor(CN.num(document.getElementById("o6")));
   const n = a + b, max = a * C.max_under_6 + b * C.max_6_to_17;
