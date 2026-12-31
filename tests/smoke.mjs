@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "about/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "about/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
