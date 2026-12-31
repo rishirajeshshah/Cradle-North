@@ -22,10 +22,10 @@
 <p class="lead">Estimate your weekly Employment Insurance (EI) maternity and parental benefits before tax.</p>
 <div class="card">
   <label>Your yearly pay before tax ($)<input id="pay" inputmode="decimal" placeholder="65000"></label>
-  <label style="margin-bottom:4px">Are you the birth parent?</label>
-  <div class="seg" id="mat"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
-  <label style="margin-bottom:4px">Parental option</label>
-  <div class="seg" id="opt"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
+  <label style="margin-bottom:4px" id="matL">Are you the birth parent?</label>
+  <div class="seg" id="mat" role="group" aria-labelledby="matL"><button data-v="yes" aria-pressed="true">Yes, include maternity</button><button data-v="no" aria-pressed="false">No</button></div>
+  <label style="margin-bottom:4px" id="optL">Parental option</label>
+  <div class="seg" id="opt" role="group" aria-labelledby="optL"><button data-v="standard" aria-pressed="true">Standard</button><button data-v="extended" aria-pressed="false">Extended</button></div>
   <label>Parental weeks you will take<input id="weeks" inputmode="numeric" placeholder="35"></label>
   <p class="small" id="weeksHint"></p>
   <div class="result" aria-live="polite">
@@ -59,7 +59,8 @@ function run(){
   const rate = opt === "standard" ? E.standard_rate : E.extended_rate, cap = opt === "standard" ? E.standard_max_weekly : E.extended_max_weekly;
   const maxOne = opt === "standard" ? E.standard_parental_weeks_one_parent : E.extended_parental_weeks_one_parent;
   const maxShared = opt === "standard" ? E.standard_parental_weeks_shared_total : E.extended_parental_weeks_shared_total;
-  let w = CN.num(document.getElementById("weeks")); if (!w) w = maxOne; w = Math.min(w, maxOne);
+  const box = document.getElementById("weeks"); box.placeholder = maxOne;
+  const w = /[0-9]/.test(box.value) ? Math.min(CN.num(box), maxOne) : maxOne;  // blank means the most one parent can take; 0 means none
   document.getElementById("weeksHint").textContent = "One parent can take up to " + maxOne + " weeks. Two parents sharing can take up to " + maxShared + " weeks in total.";
   const par = Math.min(weekly * rate, cap), matW = Math.min(weekly * E.standard_rate, E.standard_max_weekly);
   const matWeeks = mat === "yes" ? E.maternity_weeks : 0;
