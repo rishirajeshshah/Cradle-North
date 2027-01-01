@@ -1,0 +1,132 @@
+{
+  "_note": "Health schedules shown on the site. The fact-check agent compares these with the sources every Monday, the same way as rates.json.",
+  "vaccines": {
+    "checked": "2026-12-31",
+    "source": "https://www.ontario.ca/page/ontarios-routine-immunization-schedule",
+    "source_national": "https://www.canada.ca/en/public-health/services/immunization-vaccines/provincial-territorial-routine-vaccination-programs-infants-children.html",
+    "_unsure": "At 12 months the two sources name different meningococcal vaccines (ontario.ca: Men-C-C; canada.ca, updated November 2026: Men-C-ACYW-135), so the page says only 'Meningococcal conjugate'. The 15-month vaccine name comes from canada.ca.",
+    "visits": [
+      {
+        "months": 2,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          },
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Rotavirus",
+            "protects": "rotavirus"
+          }
+        ]
+      },
+      {
+        "months": 4,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          },
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Rotavirus",
+            "protects": "rotavirus"
+          }
+        ]
+      },
+      {
+        "months": 6,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          }
+        ]
+      },
+      {
+        "months": 12,
+        "vaccines": [
+          {
+            "name": "Pneumococcal conjugate",
+            "protects": "pneumococcal disease"
+          },
+          {
+            "name": "Meningococcal conjugate",
+            "protects": "meningococcal disease"
+          },
+          {
+            "name": "MMR",
+            "protects": "measles, mumps and rubella"
+          }
+        ]
+      },
+      {
+        "months": 15,
+        "vaccines": [
+          {
+            "name": "Varicella",
+            "protects": "chickenpox"
+          }
+        ]
+      },
+      {
+        "months": 18,
+        "vaccines": [
+          {
+            "name": "5-in-1 (DTaP-IPV-Hib)",
+            "protects": "diphtheria, tetanus, whooping cough, polio and Hib"
+          }
+        ]
+      }
+    ]
+  },
+  "warning_signs": {
+    "checked": "2027-01-01",
+    "source": "https://www.canada.ca/en/public-health/services/child-infant-health/postpartum-health-guide.html",
+    "source_fever": "https://caringforkids.cps.ca/handouts/health-conditions-and-treatments/fever_and_temperature_taking",
+    "source_jaundice": "https://caringforkids.cps.ca/handouts/pregnancy-and-babies/jaundice_in_newborns",
+    "source_dehydration": "https://caringforkids.cps.ca/handouts/health-conditions-and-treatments/common_infections_and_your_child",
+    "source_health811": "https://www.ontario.ca/page/your-health",
+    "_unsure": "Two Caring for Kids pages use other fever wording (colds page, 2021: 38.5 C rectal; common infections page: under 6 months). The page uses 38.0 C from the Public Health Agency of Canada guide (2026), which matches the Caring for Kids fever page.",
+    "call_911": [
+      "may have swallowed poison, alcohol, medication or drugs",
+      "has trouble breathing or swallowing",
+      "is choking",
+      "is pale blue or grey, or has a very pale face or lips",
+      "has a swollen tongue, mouth or throat",
+      "has a hoarse voice or cry",
+      "has fainted or passed out",
+      "is not reacting to you when awake"
+    ],
+    "call_provider": [
+      "is under 3 months old and has a fever: 38°C or higher taken in the bottom (rectal), or 37.6°C or higher in the armpit",
+      "is breathing quickly even when calm and not crying (more than 60 breaths a minute)",
+      "is working harder to breathe: short of breath, nostrils flaring, skin pulling in between the ribs, wheezing or gasping",
+      "is not drinking much and is unusually sleepy (hard to wake up)",
+      "has not peed in 24 hours",
+      "has orange crystals in the diaper and is more than 3 days old",
+      "has pale or greyish skin",
+      "often throws up forcefully (projectile vomit)",
+      "is irritable and crying all the time, and you can't console them",
+      "reacts little to you when awake"
+    ],
+    "jaundice": [
+      "refuses the breast or bottle",
+      "is very sleepy all the time",
+      "has lost more than 10% of their birth weight",
+      "has yellow or orange arms and legs",
+      "has jaundice that seems to be getting worse"
+    ],
+    "dehydration": [
+      "a dry, sticky mouth",
+      "no tears",
+      "no pee, or fewer than 4 wet diapers in 24 hours"
+    ]
+  }
+}
