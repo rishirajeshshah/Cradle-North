@@ -6,7 +6,8 @@ def page(path,title,desc,body,script=''):
     depth=path.count('/')
     root='../'*depth if depth else './'
     # The sign-up form (assets/gate.js) shows on tool pages only, not on the home or about page.
-    gate='' if path in ('','about/') else f'<script src="{root}assets/gate.js" defer></script>\n'
+    # It must never cover the warning signs page: a worried parent needs 911 and 811 right away.
+    gate='' if path in ('','about/','when-to-call-the-doctor/') else f'<script src="{root}assets/gate.js" defer></script>\n'
     nav=''.join(f'<a href="{root}{h}"{" aria-current=\"page\"" if h==path else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en-CA">
@@ -49,6 +50,7 @@ page('','Cradle North: free tools for new parents in Ontario','Free tools for ne
   <a class="tool" href="child-benefit-calculator/"><span class="ico">💵</span><b>Canada Child Benefit</b><span>See roughly what you could get each month based on family income.</span></a>
   <a class="tool" href="resp-calculator/"><span class="ico">🎓</span><b>RESP grant</b><span>How much free government money your RESP could collect, and what it might grow to.</span></a>
   <a class="tool" href="baby-vaccine-schedule/"><span class="ico">🩹</span><b>Vaccine schedule</b><span>Ontario's routine vaccines from 2 to 18 months, with the dates for your baby.</span></a>
+  <a class="tool" href="when-to-call-the-doctor/"><span class="ico">📞</span><b>When to call the doctor</b><span>Warning signs in newborns, and when to call 911, your doctor or 811.</span></a>
   <a class="tool" href="daycare-cost-calculator/"><span class="ico">🧮</span><b>Daycare cost</b><span>Compare a $22-a-day spot with what you pay now, by month and by year.</span></a>
 </div>
 <div class="card" style="margin-top:14px"><h2>Just had a baby?</h2><p>See <a href="after-birth/">what to apply for after the birth</a>: birth registration, health card, Canada Child Benefit and EI, with the official link for each.</p></div>
@@ -305,7 +307,7 @@ page('after-birth/','After your baby is born in Ontario: birth registration, hea
 <p>Maternity benefits can start as early as 12 weeks before your due date. Estimate your weekly pay with the <a href="../parental-leave-calculator/">parental leave pay calculator</a>.</p>
 <p class="small">Source: <a href="https://www.canada.ca/en/services/benefits/ei/ei-maternity-parental/apply.html">EI maternity and parental benefits: Apply</a>, Service Canada</p></div>
 <div class="card"><h2>Next: vaccines</h2>
-<p>The first routine vaccines are at 2 months. See the <a href="../baby-vaccine-schedule/">baby vaccine schedule</a> with the dates for your baby.</p></div>
+<p>The first routine vaccines are at 2 months. See the <a href="../baby-vaccine-schedule/">baby vaccine schedule</a> with the dates for your baby. It also helps to know <a href="../when-to-call-the-doctor/">when to call the doctor or 911</a>.</p></div>
 <div class="card"><h2>Next: child care and savings</h2>
 <p>Many families join child care waitlists early. Search every licensed centre with the <a href="../child-care-finder/">child care finder</a>, and see what an RESP could collect in grants with the <a href="../resp-calculator/">RESP calculator</a>.</p>
 <p class="small">This is general information, not legal or financial advice. Rules can change, so check the official page before you apply.</p></div>
@@ -359,6 +361,40 @@ box.addEventListener("input", run); run();
 })();
 </script>''')
 
+# ---------- When to call the doctor ----------
+# Every sign comes from data/health.json, which closely follows the official pages linked beside each list.
+W=json.load(open(os.path.join(R,'data','health.json')))['warning_signs']
+def _signs(k): return '<ul>'+''.join(f'<li>{x}</li>' for x in W[k])+'</ul>'
+_guide=f'<a href="{W["source"]}">Your guide to postpartum health and caring for your baby</a>, Public Health Agency of Canada'
+page('when-to-call-the-doctor/','When to call the doctor or 911 for a newborn in Ontario','Warning signs in newborns from Canadian health sources: when to call 911, when to call your doctor, and how to reach a nurse at Health811 day or night.',f'''
+<h1>When to call the doctor or 911</h1>
+<p class="small">General information, not medical advice. If you're worried about your baby, call your doctor or Health811 (dial 811). In an emergency, call 911.</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="tel:911" style="flex:1 1 200px;background:var(--alert)">Call 911</a><a class="btn" href="tel:811" style="flex:1 1 200px">Call 811 (nurse, 24/7)</a></p>
+<div class="card" id="call911"><h2>Call 911 if your baby</h2>
+{_signs('call_911')}
+<p>Also call 911 any time you think your baby needs medical help immediately.</p>
+<p class="small">Source: {_guide}</p></div>
+<div class="card" id="callDoctor"><h2>Call your health care provider if your baby</h2>
+{_signs('call_provider')}
+<p><b>Fever under 3 months:</b> contact your health care provider right away. The Canadian Paediatric Society says these babies should be seen urgently.</p>
+<p class="small">Sources: {_guide}, and <a href="{W['source_fever']}">Fever and temperature taking</a>, Canadian Paediatric Society</p></div>
+<div class="card"><h2>Yellow skin (jaundice)</h2>
+<p>Jaundice turns a baby's skin and the whites of the eyes yellow. It may appear 1 to 4 days after birth. After you leave the hospital, call your doctor if your baby:</p>
+{_signs('jaundice')}
+<p class="small">Source: <a href="{W['source_jaundice']}">Jaundice in newborns</a>, Canadian Paediatric Society</p></div>
+<div class="card"><h2>Signs of dehydration</h2>
+<p>Call your doctor if your baby has signs of dehydration, such as:</p>
+{_signs('dehydration')}
+<p>The <a href="../tracker/">baby tracker</a> can count wet diapers for you.</p>
+<p class="small">Source: <a href="{W['source_dehydration']}">Common infections and your child</a>, Canadian Paediatric Society</p></div>
+<div class="card"><h2>Not sure, or it's the middle of the night?</h2>
+<p>Call 811 to talk to a registered nurse at Health811, day or night. It's free and confidential.</p>
+<p class="small">Source: <a href="{W['source_health811']}">Your health</a>, ontario.ca</p></div>
+<div class="card"><h2>This is not a complete list</h2>
+<p>When in doubt, call your health care provider or get emergency medical care.</p>
+<p class="small">Last checked {W['checked']}.</p></div>
+''')
+
 # ---------- About ----------
 page('about/','About Cradle North and our sources','Who makes Cradle North, how the tools work, where every figure comes from, and how your data is handled.','''
 <h1>About Cradle North</h1>
@@ -375,13 +411,15 @@ page('about/','About Cradle North and our sources','Who makes Cradle North, how 
 <li><a href="https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/canada-education-savings-programs-cesp/canada-education-savings-grant-cesg.html">Canada Education Savings Grant</a>, Canada Revenue Agency</li>
 <li><a href="https://www.ontario.ca/document/child-care-centre-licensing-manual/part-2-canada-wide-early-learning-and-child-care-cwelcc">Canada-wide child care fees ($22-a-day cap)</a>, Government of Ontario</li>
 <li><a href="https://www.ontario.ca/page/ontarios-routine-immunization-schedule">Ontario's routine immunization schedule</a>, Government of Ontario</li>
+<li><a href="https://www.canada.ca/en/public-health/services/child-infant-health/postpartum-health-guide.html">Your guide to postpartum health and caring for your baby</a>, Public Health Agency of Canada</li>
+<li><a href="https://caringforkids.cps.ca/">Caring for Kids</a>, Canadian Paediatric Society</li>
 <li><a href="https://data.ontario.ca/en/dataset/licensed-child-care-facilities-in-ontario">Licensed child care facilities in Ontario</a>, Ontario open data</li>
 </ul></div>
 <div class="card"><h2>Not advice</h2><p>These tools give estimates and general information. They are not medical, legal, tax or financial advice. For health questions, call your doctor, midwife or Health811 (dial 811).</p></div>
 ''')
 
 # sitemap
-urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['after-birth/','baby-vaccine-schedule/','about/']
+urls=['','tracker/']+[p for p,_ in NAV if p!='tracker/']+['after-birth/','baby-vaccine-schedule/','when-to-call-the-doctor/','about/']
 open(os.path.join(R,'sitemap.xml'),'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{BASE}{u}</loc></url>\n' for u in urls)+'</urlset>\n')
 open(os.path.join(R,'robots.txt'),'w').write(f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
 print('done')

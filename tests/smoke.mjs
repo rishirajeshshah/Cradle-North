@@ -3,7 +3,7 @@
 import pw from "playwright";
 const { chromium } = pw;
 const BASE = process.env.BASE || "http://localhost:8080/";
-const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "baby-vaccine-schedule/", "about/"];
+const pages = ["", "tracker/", "child-care-finder/", "parental-leave-calculator/", "child-benefit-calculator/", "resp-calculator/", "daycare-cost-calculator/", "after-birth/", "baby-vaccine-schedule/", "when-to-call-the-doctor/", "about/"];
 let failed = 0;
 const fail = (m) => { console.error("FAIL", m); failed++; };
 const browser = await chromium.launch();
@@ -81,6 +81,16 @@ if (await p.textContent("#limit")) fail("RESP calculator: limit note shown when 
   await v.reload();
   if (await v.inputValue("#birth") !== "2026-11-05" || !/2 months, from January 5, 2027/.test(await v.textContent("#next"))) fail("Vaccines: the tracker's birth date was not used");
   await vc.close();
+}
+// Warning signs page (added 2027-01-01): call buttons work, both lists are there, and the sign-up form never covers it, even on a first visit
+{
+  const dc = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await dc.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  const d = await dc.newPage(); await d.goto(BASE + "when-to-call-the-doctor/"); await d.waitForTimeout(300);
+  if (await d.locator(".cng").count()) fail("Warning signs: the sign-up form covers the page");
+  for (const n of ["911", "811"]) if (!(await d.isVisible('a[href="tel:' + n + '"]'))) fail("Warning signs: no button to call " + n);
+  if (!/trouble breathing/.test(await d.textContent("#call911")) || !/38°C or higher/.test(await d.textContent("#callDoctor"))) fail("Warning signs: a list is missing a sign");
+  await dc.close();
 }
 // Finder: a postal code typed without the space ("N1H6H9") must match "N1H 6H9" (bug fixed 2026-12-07: no results)
 await p.goto(BASE + "child-care-finder/");
