@@ -580,7 +580,7 @@ function stopSleep(){
 // ---------- amounts ----------
 function amountFields(ml, milk, showMilk){
   return (showMilk ? '<div class="seg" id="milkSeg" role="group" aria-label="Type of milk">' + [["formula","Formula"],["breastmilk","Breast milk"]].map(o => '<button data-m="' + o[0] + '" aria-pressed="' + (o[0] === milk) + '">' + o[1] + '</button>').join("") + '</div>' : '') +
-    '<div class="chips" id="chips">' + AMOUNTS.map(a => '<button data-ml="' + a + '" aria-pressed="' + (a === ml) + '">' + a + ' ml</button>').join("") + '</div>' +
+    '<div class="chips" id="chips" role="group" aria-label="Common amounts">' + AMOUNTS.map(a => '<button data-ml="' + a + '" aria-pressed="' + (a === ml) + '">' + a + ' ml</button>').join("") + '</div>' +
     '<label class="f">Amount in ml<input type="number" inputmode="numeric" min="1" max="400" step="1" id="fMl" value="' + (ml || "") + '"></label>' +
     '<p class="sub" id="ozLine" style="margin:-6px 0 12px"></p>';
 }
@@ -695,7 +695,7 @@ function entrySheet(opts){
   const draw = () => {
     const now = Date.now(), r = RANGE[sel], v = Object.assign(opts.values(sel), typed);
     if (typed.t && !v.bottleAt) v.bottleAt = v.end || Math.min(v.t + RANGE.hybrid[2]*60000, now);
-    openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
+    openSheet('<h3>' + esc(opts.title) + '</h3><div class="seg wrap" id="seg" role="group" aria-label="Type of entry">' + ADD_OPTS.map(o => '<button data-v="' + o[0] + '" aria-pressed="' + (o[0] === sel) + '">' + o[1] + '</button>').join("") + '</div>' +
       timeFields(sel, v.t || (r ? now - r[2]*60000 : now), v.end || (r && !v.t ? now : null)) + extraFields(sel, v) +
       '<p class="err" id="err"></p><div class="actions"><button class="primary" id="save">' + esc(opts.saveLabel) + '</button>' +
       (opts.onDelete ? '<button class="danger" id="del">Delete entry</button>' : '') + '<button class="ghost" id="close">Close</button></div>');
@@ -854,23 +854,27 @@ function visitText(days){
   const formula = sum(bottles.filter(x => milkOf(x) === "formula"), mlOf), bmilk = sum(bottles.filter(x => milkOf(x) === "breastmilk"), mlOf);
   const wet = l.filter(x => x.type === "diaper" && x.kind !== "poop").length, dirty = l.filter(x => x.type === "diaper" && x.kind !== "pee").length;
   const sleepMs = sleepIn(from, to), pumped = sum(l.filter(x => x.type === "pump"), pumpMl);
-  const per = n => days > 1 ? " (about " + (Math.round(n / days * 10) / 10) + " a day)" : "";
+  // Logging may have started inside the 7 days (a new baby, or a new user). Average over the time actually logged, or a 3-day-old's feeds would be divided by 7.
+  const first = S.entries.reduce((a, x) => Math.min(a, x.t), to), since = Math.max(from, first), span = (to - since) / 864e5;
+  const per = n => days > 1 && span >= 1 ? " (about " + (Math.round(n / span * 10) / 10) + " a day)" : "";
   const name = (S.settings.name || "").trim() || "Baby", b = birth();
   const out = [name + (b ? " · born " + b.toLocaleDateString([], { month:"short", day:"numeric", year:"numeric" }) + " · day " + dayOfLife(new Date(to)) + " of life" : "")];
-  out.push((days === 1 ? "Last 24 hours" : "Last " + days + " days") + ": " + when(from) + " to " + when(to), "");
+  out.push((days === 1 ? "Last 24 hours" : "Last " + days + " days") + ": " + when(from) + " to " + when(to));
+  if (days > 1 && first > from && first < to) out.push("Logging started " + when(first) + ", so daily averages count from then.");
+  out.push("");
   out.push("Feeds: " + feeds.length + per(feeds.length));
   if (breast.length) out.push("  Breastfeeds: " + breast.length + ", " + fmtDur(sum(breast, feedDur)) + " in total");
   if (bottles.length) out.push("  Bottles: " + bottles.length + ", " + (formula && bmilk ? (formula + bmilk) + " ml (" + formula + " ml formula, " + bmilk + " ml breast milk)" : formula ? formula + " ml formula" : bmilk + " ml breast milk"));
   const g = gapStats(feedGaps(), from, to);
   if (g) out.push("  Time between feed starts: average " + fmtDur(g.avg) + ", longest " + fmtDur(g.max));
   out.push("Wet diapers: " + wet + per(wet), "Poopy diapers: " + dirty + per(dirty));
-  out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 ? " (about " + fmtDur(sleepMs / days) + " a day)" : "") : "none"));
+  out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 && span >= 1 ? " (about " + fmtDur(sleepMs / span) + " a day)" : "") : "none"));
   if (pumped) out.push("Pumped: " + pumped + " ml");
   const wl = weightLines(wUnit());
   if (wl.length) out.push("Last weight logged: " + fmtWeight(wl[0].x.g, wUnit()) + " on " + fmtDate(wl[0].x.date) + (wl.length > 1 ? " (" + wl[0].change + ")" : ""));
   if (days > 1){
     out.push("", "By day:");
-    for (let d = startOfDay(new Date(from)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
+    for (let d = startOfDay(new Date(since)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
   }
   if (S.feed && S.feed.start) out.push("", "A feed is in progress (started " + fmtTime(S.feed.start) + ") and is not counted yet.");
   if (S.sleep && S.sleep.start) out.push("", "A sleep is in progress (started " + fmtTime(S.sleep.start) + ") and is not counted yet.");
