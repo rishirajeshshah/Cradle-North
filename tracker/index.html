@@ -854,23 +854,27 @@ function visitText(days){
   const formula = sum(bottles.filter(x => milkOf(x) === "formula"), mlOf), bmilk = sum(bottles.filter(x => milkOf(x) === "breastmilk"), mlOf);
   const wet = l.filter(x => x.type === "diaper" && x.kind !== "poop").length, dirty = l.filter(x => x.type === "diaper" && x.kind !== "pee").length;
   const sleepMs = sleepIn(from, to), pumped = sum(l.filter(x => x.type === "pump"), pumpMl);
-  const per = n => days > 1 ? " (about " + (Math.round(n / days * 10) / 10) + " a day)" : "";
+  // Logging may have started inside the 7 days (a new baby, or a new user). Average over the time actually logged, or a 3-day-old's feeds would be divided by 7.
+  const first = S.entries.reduce((a, x) => Math.min(a, x.t), to), since = Math.max(from, first), span = (to - since) / 864e5;
+  const per = n => days > 1 && span >= 1 ? " (about " + (Math.round(n / span * 10) / 10) + " a day)" : "";
   const name = (S.settings.name || "").trim() || "Baby", b = birth();
   const out = [name + (b ? " · born " + b.toLocaleDateString([], { month:"short", day:"numeric", year:"numeric" }) + " · day " + dayOfLife(new Date(to)) + " of life" : "")];
-  out.push((days === 1 ? "Last 24 hours" : "Last " + days + " days") + ": " + when(from) + " to " + when(to), "");
+  out.push((days === 1 ? "Last 24 hours" : "Last " + days + " days") + ": " + when(from) + " to " + when(to));
+  if (days > 1 && first > from && first < to) out.push("Logging started " + when(first) + ", so daily averages count from then.");
+  out.push("");
   out.push("Feeds: " + feeds.length + per(feeds.length));
   if (breast.length) out.push("  Breastfeeds: " + breast.length + ", " + fmtDur(sum(breast, feedDur)) + " in total");
   if (bottles.length) out.push("  Bottles: " + bottles.length + ", " + (formula && bmilk ? (formula + bmilk) + " ml (" + formula + " ml formula, " + bmilk + " ml breast milk)" : formula ? formula + " ml formula" : bmilk + " ml breast milk"));
   const g = gapStats(feedGaps(), from, to);
   if (g) out.push("  Time between feed starts: average " + fmtDur(g.avg) + ", longest " + fmtDur(g.max));
   out.push("Wet diapers: " + wet + per(wet), "Poopy diapers: " + dirty + per(dirty));
-  out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 ? " (about " + fmtDur(sleepMs / days) + " a day)" : "") : "none"));
+  out.push("Sleep logged: " + (sleepMs ? fmtDur(sleepMs) + (days > 1 && span >= 1 ? " (about " + fmtDur(sleepMs / span) + " a day)" : "") : "none"));
   if (pumped) out.push("Pumped: " + pumped + " ml");
   const wl = weightLines(wUnit());
   if (wl.length) out.push("Last weight logged: " + fmtWeight(wl[0].x.g, wUnit()) + " on " + fmtDate(wl[0].x.date) + (wl.length > 1 ? " (" + wl[0].change + ")" : ""));
   if (days > 1){
     out.push("", "By day:");
-    for (let d = startOfDay(new Date(from)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
+    for (let d = startOfDay(new Date(since)); d.getTime() < to; d = addDays(d, 1)) out.push("  " + fmtDay(d.getTime()) + ": " + daySummary(d));
   }
   if (S.feed && S.feed.start) out.push("", "A feed is in progress (started " + fmtTime(S.feed.start) + ") and is not counted yet.");
   if (S.sleep && S.sleep.start) out.push("", "A sleep is in progress (started " + fmtTime(S.sleep.start) + ") and is not counted yet.");

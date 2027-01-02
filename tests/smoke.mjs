@@ -143,7 +143,15 @@ if (n !== 2) fail("Tracker: expected 2 entries, got " + n);
   if (!(await q.getByRole("group", { name: "Time covered" }).count())) fail("tracker: visit summary choice buttons have no group name");
   await q.click('#vSeg [data-d="7"]');
   const v7 = await q.inputValue("#vText");
-  if (!v7.includes("Feeds: 3") || !v7.includes("By day:") || (v7.match(/^  \w{3}, /gm) || []).length !== 7) fail("Tracker visit summary (7 days) is wrong: " + v7);
+  const dayLines = t => (t.match(/^  \w{3}, /gm) || []).length;
+  // Bug fixed 2027-01-02: with only 30 hours logged, totals were divided by 7 (3 feeds read as 0.4 a day) and days before logging began were listed as zeros.
+  // 3 feeds over 30 hours = 2.4 a day, across 2 calendar days.
+  if (!v7.includes("Feeds: 3 (about 2.4 a day)") || !v7.includes("Logging started Sun, Nov 29") || !v7.includes("By day:") || dayLines(v7) !== 2) fail("Tracker visit summary (7 days, just started logging) is wrong: " + v7);
+  // With older entries, all 7 days are listed and there is no note.
+  await q.evaluate(() => { const k = "cradlenorth.tracker.v2", d = JSON.parse(localStorage.getItem(k)); d.entries.push({ id: "old", type: "diaper", kind: "pee", t: Date.now() - 20 * 864e5 }); localStorage.setItem(k, JSON.stringify(d)); });
+  await q.reload(); await q.click("#visitBtn"); await q.click('#vSeg [data-d="7"]');
+  const v7b = await q.inputValue("#vText");
+  if (!v7b.includes("Feeds: 3 (about 0.4 a day)") || v7b.includes("Logging started") || dayLines(v7b) !== 7) fail("Tracker visit summary (7 full days) is wrong: " + v7b);
   // Weight log (added 2026-12-13): saves in kg and lb/oz, shows the change since the last entry, refuses future dates, and appears in the visit summary.
   await q.click("#close"); await q.click("#weightBtn");
   await q.fill("#wDate", "2026-11-20"); await q.fill("#wKg", "3.4"); await q.click("#wSave");
